@@ -164,6 +164,83 @@
   box-shadow: 0 4px 12px rgba(6, 69, 216, 0.28);
 }
 
+/* Enabled Languages Strip */
+.lang-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 0 16px 10px;
+  scrollbar-width: none;
+}
+
+.lang-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.lang-pill {
+  flex-shrink: 0;
+  border: 1px solid #dce6f7;
+  background: #ffffff;
+  color: #3a4f74;
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lang-pill.is-active {
+  background: #e8f0fe;
+  border-color: #0645d8;
+  color: #0645d8;
+  font-weight: 700;
+}
+
+/* State / City Location Bar */
+.location-bar {
+  padding: 0 14px 10px;
+}
+
+.location-selects {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.location-selects select {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid #d5e1f5;
+  background: #ffffff;
+  color: #081c4b;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.detect-loc-btn {
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 10px;
+  background: #e8f0fe;
+  color: #0645d8;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.location-notice {
+  margin: 5px 2px 0;
+  font-size: 0.74rem;
+  color: #0645d8;
+  font-weight: 600;
+}
+
 .pull-indicator {
   text-align: center;
   font-size: 0.78rem;

@@ -29,16 +29,33 @@ export const newsApi = {
   getCategories() {
     return request('/api/user/categories')
   },
-  getHomeFeed({ category = 'news', filter = 'top-news', location = '' } = {}) {
+  getLanguages() {
+    return request('/api/user/languages')
+  },
+  getLocations() {
+    return request('/api/user/locations')
+  },
+  reverseGeocode(lat, lon) {
+    return request(`/api/user/geo/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`)
+  },
+  searchPlaces(q) {
+    return request(`/api/user/geo/search?q=${encodeURIComponent(q)}`)
+  },
+  getHomeFeed({ category = 'news', filter = 'top-news', state = '', city = '', location = '', language = 'all' } = {}) {
     const params = new URLSearchParams({ category, filter })
+    if (state && state !== 'all') params.set('state', state)
+    if (city && city !== 'all') params.set('city', city)
     if (location) params.set('location', location)
+    if (language && language !== 'all') params.set('language', language)
     return request(`/api/user/home?${params.toString()}`)
   },
-  getNewsList({ type, category, filter, q, page = 1, limit = 10 } = {}) {
+  getNewsList({ type, category, filter, state, city, q, page = 1, limit = 10 } = {}) {
     const params = new URLSearchParams({ page: String(page), limit: String(limit) })
     if (type) params.set('type', type)
     if (category) params.set('category', category)
     if (filter) params.set('filter', filter)
+    if (state && state !== 'all') params.set('state', state)
+    if (city && city !== 'all') params.set('city', city)
     if (q) params.set('q', q)
     return request(`/api/user/news?${params.toString()}`)
   },

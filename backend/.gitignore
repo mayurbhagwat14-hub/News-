@@ -17,6 +17,7 @@ pnpm-debug.log*
 # Build and coverage
 dist/
 coverage/
+data/
 
 # OS and editor files
 .DS_Store

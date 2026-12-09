@@ -1,6 +1,8 @@
 const express = require("express");
 const {
   getCategories,
+  getEnabledLanguages,
+  getAvailableLocations,
   getHomeFeed,
   getNewsList,
   getArticleById,
@@ -8,11 +10,17 @@ const {
   toggleBookmark,
   getNotifications,
   markNotificationRead,
+  reverseGeocode,
+  searchPlace,
 } = require("./newsController");
 
 const router = express.Router();
 
 router.get("/categories", getCategories);
+router.get("/languages", getEnabledLanguages);
+router.get("/locations", getAvailableLocations);
+router.get("/geo/reverse", reverseGeocode);
+router.get("/geo/search", searchPlace);
 router.get("/home", getHomeFeed);
 router.get("/news", getNewsList);
 router.get("/news/:id", getArticleById);

@@ -19,6 +19,15 @@ function HomeScreen() {
   const [activeCategory, setActiveCategory] = useState('news')
   const [activeFilter, setActiveFilter] = useState('top-news')
 
+  const [locations, setLocations] = useState([])
+  const [selectedState, setSelectedState] = useState('all')
+  const [selectedCity, setSelectedCity] = useState('all')
+  const [detectingLoc, setDetectingLoc] = useState(false)
+  const [locNotice, setLocNotice] = useState('')
+
+  const [languages, setLanguages] = useState([])
+  const [activeLanguage, setActiveLanguage] = useState('all')
+
   const [homeData, setHomeData] = useState(null)
   const [featuredIndex, setFeaturedIndex] = useState(0)
   const [unreadCount, setUnreadCount] = useState(0)
@@ -32,13 +41,17 @@ function HomeScreen() {
 
   const loadMetadata = useCallback(async () => {
     try {
-      const [catRes, notifRes] = await Promise.all([
+      const [catRes, notifRes, locRes, langRes] = await Promise.all([
         newsApi.getCategories(),
         newsApi.getNotifications(),
+        newsApi.getLocations(),
+        newsApi.getLanguages(),
       ])
       setMainCategories(catRes.mainCategories || [])
       setFilterTabs(catRes.filterTabs || [])
       setUnreadCount(notifRes.unreadCount || 0)
+      setLocations(locRes.locations || [])
+      setLanguages(langRes.languages || [])
     } catch {
       // Metadata errors are surfaced if home feed also fails
     }
@@ -53,10 +66,15 @@ function HomeScreen() {
       }
       setError('')
 
+      const useLocation = activeCategory === 'my-places' || activeFilter === 'state'
+
       try {
         const data = await newsApi.getHomeFeed({
           category: activeCategory,
           filter: activeFilter,
+          state: useLocation ? selectedState : '',
+          city: useLocation ? selectedCity : '',
+          language: activeLanguage,
         })
         setHomeData(data)
         setFeaturedIndex(0)
@@ -67,7 +85,7 @@ function HomeScreen() {
         setRefreshing(false)
       }
     },
-    [activeCategory, activeFilter]
+    [activeCategory, activeFilter, selectedState, selectedCity, activeLanguage]
   )
 
   useEffect(() => {
@@ -126,6 +144,43 @@ function HomeScreen() {
     touchStartY.current = 0
     setPullDistance(0)
   }
+
+  const handleDetectLocation = () => {
+    if (!navigator.geolocation) {
+      setLocNotice('Location not supported on this device.')
+      return
+    }
+    setDetectingLoc(true)
+    setLocNotice('')
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const geo = await newsApi.reverseGeocode(pos.coords.latitude, pos.coords.longitude)
+          if (geo.state) setSelectedState(geo.state)
+          if (geo.city) setSelectedCity(geo.city)
+          setLocNotice(
+            geo.city || geo.state
+              ? `Showing news near ${[geo.city, geo.state].filter(Boolean).join(', ')}`
+              : 'Location detected.'
+          )
+        } catch (err) {
+          setLocNotice(err.message || 'Map lookup failed.')
+        } finally {
+          setDetectingLoc(false)
+        }
+      },
+      () => {
+        setDetectingLoc(false)
+        setLocNotice('Location permission denied. Select State/City manually.')
+      },
+      { timeout: 8000 }
+    )
+  }
+
+  const showLocationBar = activeCategory === 'my-places' || activeFilter === 'state'
+  const availableCities =
+    locations.find((l) => l.state === selectedState)?.cities ||
+    locations.flatMap((l) => l.cities)
 
   const featuredList = homeData?.featured || []
   const activeFeatured = featuredList[featuredIndex] || featuredList[0] || null
@@ -217,6 +272,75 @@ function HomeScreen() {
               {tab.label}
             </button>
           ))}
+        </div>
+      )}
+
+      {/* Enabled Languages Strip (controlled by Admin toggles) */}
+      {languages.length > 0 && (
+        <div className="lang-strip" role="tablist" aria-label="Available Languages">
+          <button
+            type="button"
+            className={`lang-pill ${activeLanguage === 'all' ? 'is-active' : ''}`}
+            onClick={() => setActiveLanguage('all')}
+          >
+            All ({languages.length})
+          </button>
+          {languages.map((lang) => (
+            <button
+              key={lang.code}
+              type="button"
+              className={`lang-pill ${activeLanguage === lang.code ? 'is-active' : ''}`}
+              onClick={() => setActiveLanguage(lang.code)}
+            >
+              {lang.nativeName}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* State & City Map Location Bar (My Places / State filter) */}
+      {showLocationBar && (
+        <div className="location-bar">
+          <div className="location-selects">
+            <select
+              aria-label="Select State"
+              value={selectedState}
+              onChange={(e) => {
+                setSelectedState(e.target.value)
+                setSelectedCity('all')
+              }}
+            >
+              <option value="all">All States</option>
+              {locations.map((loc) => (
+                <option key={loc.state} value={loc.state}>
+                  {loc.state}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Select City"
+              value={selectedCity}
+              onChange={(e) => setSelectedCity(e.target.value)}
+            >
+              <option value="all">All Cities</option>
+              {availableCities.map((city) => (
+                <option key={city} value={city}>
+                  {city}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              className="detect-loc-btn"
+              onClick={handleDetectLocation}
+              disabled={detectingLoc}
+            >
+              {detectingLoc ? 'Locating...' : '📍 Detect'}
+            </button>
+          </div>
+          {locNotice && <p className="location-notice">{locNotice}</p>}
         </div>
       )}
 

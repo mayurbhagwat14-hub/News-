@@ -1,4 +1,4 @@
-const { readDb, writeDb } = require("../shared/db");
+const dataService = require("../shared/dataService");
 
 const NOMINATIM_BASE = "https://nominatim.openstreetmap.org";
 
@@ -43,251 +43,260 @@ function applyLocationFilter(items, { state, city, location }) {
   return result;
 }
 
-function getCategories(req, res) {
-  const db = readDb();
-  res.json({
-    mainCategories: db.mainCategories,
-    filterTabs: db.filterTabs,
-  });
+async function getCategories(req, res, next) {
+  try {
+    const db = await dataService.getAllState();
+    res.json({
+      mainCategories: db.mainCategories,
+      filterTabs: db.filterTabs,
+    });
+  } catch (err) {
+    next(err);
+  }
 }
 
-function getEnabledLanguages(req, res) {
-  const db = readDb();
-  const enabled = (db.languages || []).filter((lang) => lang.enabled);
-  res.json({ languages: enabled });
+async function getEnabledLanguages(req, res, next) {
+  try {
+    const db = await dataService.getAllState();
+    const enabled = (db.languages || []).filter((lang) => lang.enabled);
+    res.json({ languages: enabled });
+  } catch (err) {
+    next(err);
+  }
 }
 
-function getAvailableLocations(req, res) {
-  const db = readDb();
-  const stateMap = new Map();
+async function getAvailableLocations(req, res, next) {
+  try {
+    const db = await dataService.getAllState();
+    const stateMap = new Map();
 
-  for (const art of db.articles || []) {
-    const state = art.state || "Other";
-    const city = art.city || "";
-    if (!stateMap.has(state)) {
-      stateMap.set(state, new Set());
+    for (const art of db.articles || []) {
+      const state = art.state || "Other";
+      const city = art.city || "";
+      if (!stateMap.has(state)) stateMap.set(state, new Set());
+      if (city) stateMap.get(state).add(city);
     }
-    if (city) stateMap.get(state).add(city);
+
+    const locations = Array.from(stateMap.entries())
+      .map(([state, cities]) => ({
+        state,
+        cities: Array.from(cities).sort(),
+      }))
+      .sort((a, b) => a.state.localeCompare(b.state));
+
+    res.json({ locations });
+  } catch (err) {
+    next(err);
   }
-
-  const locations = Array.from(stateMap.entries())
-    .map(([state, cities]) => ({
-      state,
-      cities: Array.from(cities).sort(),
-    }))
-    .sort((a, b) => a.state.localeCompare(b.state));
-
-  res.json({ locations });
 }
 
-function getHomeFeed(req, res) {
-  const db = readDb();
-  const bookmarkedSet = new Set(db.bookmarkedIds || []);
-  const enabledLangs = new Set(
-    (db.languages || []).filter((l) => l.enabled).map((l) => l.code)
-  );
-  const { category = "news", filter = "top-news", state, city, location, language } = req.query;
+async function getHomeFeed(req, res, next) {
+  try {
+    const db = await dataService.getAllState();
+    const bookmarkedSet = new Set(db.bookmarkedIds || []);
+    const enabledLangs = new Set(
+      (db.languages || []).filter((l) => l.enabled).map((l) => l.code)
+    );
+    const { category = "news", filter = "top-news", state, city, location, language } = req.query;
 
-  let filtered = db.articles.filter(
-    (a) => enabledLangs.size === 0 || enabledLangs.has(a.language || "en")
-  );
+    let filtered = db.articles.filter(
+      (a) => enabledLangs.size === 0 || enabledLangs.has(a.language || "en")
+    );
 
-  if (language && language !== "all") {
-    filtered = filtered.filter((a) => (a.language || "en") === language);
-  }
+    if (language && language !== "all") {
+      filtered = filtered.filter((a) => (a.language || "en") === language);
+    }
 
-  if (category && category !== "news" && category !== "my-places") {
-    filtered = filtered.filter((a) => a.mainCategory === category);
-  }
+    if (category && category !== "news" && category !== "my-places") {
+      filtered = filtered.filter((a) => a.mainCategory === category);
+    }
 
-  if (filter && filter !== "top-news") {
-    filtered = filtered.filter((a) => a.filterCategory === filter);
-  }
+    if (filter && filter !== "top-news") {
+      filtered = filtered.filter((a) => a.filterCategory === filter);
+    }
 
-  if (state || city || location) {
-    filtered = applyLocationFilter(filtered, { state, city, location });
-  } else if (category === "my-places") {
-    const localOnly = filtered.filter((a) => a.mainCategory === "my-places");
-    if (localOnly.length > 0) filtered = localOnly;
-  }
+    if (state || city || location) {
+      filtered = applyLocationFilter(filtered, { state, city, location });
+    } else if (category === "my-places") {
+      const localOnly = filtered.filter((a) => a.mainCategory === "my-places");
+      if (localOnly.length > 0) filtered = localOnly;
+    }
 
-  const featured = filtered.filter((a) => a.isFeatured);
-  const breaking =
-    filtered.find((a) => a.isBreaking) ||
-    db.articles.find((a) => a.isBreaking) ||
-    null;
-  const topHeadlines = filtered.filter((a) => a.isTopHeadline);
-  const trending = filtered
-    .filter((a) => a.isTrending)
-    .sort((a, b) => b.views - a.views);
-
-  res.json({
-    breaking: breaking ? formatArticle(breaking, bookmarkedSet) : null,
-    featured: (featured.length > 0 ? featured : filtered.slice(0, 3)).map((a) =>
-      formatArticle(a, bookmarkedSet)
-    ),
-    topHeadlines: (
-      topHeadlines.length > 0 ? topHeadlines : filtered.slice(0, 4)
-    ).map((a) => formatArticle(a, bookmarkedSet)),
-    trending: (trending.length > 0 ? trending : filtered.slice(0, 4)).map((a) =>
-      formatArticle(a, bookmarkedSet)
-    ),
-    total: filtered.length,
-  });
-}
-
-function getNewsList(req, res) {
-  const db = readDb();
-  const bookmarkedSet = new Set(db.bookmarkedIds || []);
-  const enabledLangs = new Set(
-    (db.languages || []).filter((l) => l.enabled).map((l) => l.code)
-  );
-  const {
-    type,
-    category,
-    filter,
-    state,
-    city,
-    language,
-    q,
-    page = "1",
-    limit = "10",
-  } = req.query;
-
-  let items = db.articles.filter(
-    (a) => enabledLangs.size === 0 || enabledLangs.has(a.language || "en")
-  );
-
-  if (language && language !== "all") {
-    items = items.filter((a) => (a.language || "en") === language);
-  }
-
-  if (type === "headlines") {
-    items = items.filter((a) => a.isTopHeadline);
-  } else if (type === "trending") {
-    items = items
+    const featured = filtered.filter((a) => a.isFeatured);
+    const breaking =
+      filtered.find((a) => a.isBreaking) ||
+      db.articles.find((a) => a.isBreaking) ||
+      null;
+    const topHeadlines = filtered.filter((a) => a.isTopHeadline);
+    const trending = filtered
       .filter((a) => a.isTrending)
       .sort((a, b) => b.views - a.views);
-  } else if (type === "shorts") {
-    items = items
-      .slice()
-      .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
-  } else if (type === "for-you") {
-    items = items.filter((a) => bookmarkedSet.has(a.id) || a.isTrending);
-  }
 
-  if (category && category !== "news") {
-    items = items.filter((a) => a.mainCategory === category);
+    res.json({
+      breaking: breaking ? formatArticle(breaking, bookmarkedSet) : null,
+      featured: (featured.length > 0 ? featured : filtered.slice(0, 3)).map((a) =>
+        formatArticle(a, bookmarkedSet)
+      ),
+      topHeadlines: (
+        topHeadlines.length > 0 ? topHeadlines : filtered.slice(0, 4)
+      ).map((a) => formatArticle(a, bookmarkedSet)),
+      trending: (trending.length > 0 ? trending : filtered.slice(0, 4)).map((a) =>
+        formatArticle(a, bookmarkedSet)
+      ),
+      total: filtered.length,
+    });
+  } catch (err) {
+    next(err);
   }
+}
 
-  if (filter && filter !== "top-news") {
-    items = items.filter((a) => a.filterCategory === filter);
-  }
-
-  if (state || city) {
-    items = applyLocationFilter(items, { state, city });
-  }
-
-  if (q) {
-    const query = String(q).trim().toLowerCase();
-    items = items.filter(
-      (a) =>
-        a.title.toLowerCase().includes(query) ||
-        a.description.toLowerCase().includes(query) ||
-        a.categoryLabel.toLowerCase().includes(query) ||
-        String(a.state || "").toLowerCase().includes(query) ||
-        String(a.city || "").toLowerCase().includes(query) ||
-        a.location.toLowerCase().includes(query)
+async function getNewsList(req, res, next) {
+  try {
+    const db = await dataService.getAllState();
+    const bookmarkedSet = new Set(db.bookmarkedIds || []);
+    const enabledLangs = new Set(
+      (db.languages || []).filter((l) => l.enabled).map((l) => l.code)
     );
+    const {
+      type,
+      category,
+      filter,
+      state,
+      city,
+      language,
+      q,
+      page = "1",
+      limit = "10",
+    } = req.query;
+
+    let items = db.articles.filter(
+      (a) => enabledLangs.size === 0 || enabledLangs.has(a.language || "en")
+    );
+
+    if (language && language !== "all") {
+      items = items.filter((a) => (a.language || "en") === language);
+    }
+
+    if (type === "headlines") {
+      items = items.filter((a) => a.isTopHeadline);
+    } else if (type === "trending") {
+      items = items
+        .filter((a) => a.isTrending)
+        .sort((a, b) => b.views - a.views);
+    } else if (type === "shorts") {
+      items = items
+        .slice()
+        .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
+    } else if (type === "for-you") {
+      items = items.filter((a) => bookmarkedSet.has(a.id) || a.isTrending);
+    }
+
+    if (category && category !== "news") {
+      items = items.filter((a) => a.mainCategory === category);
+    }
+
+    if (filter && filter !== "top-news") {
+      items = items.filter((a) => a.filterCategory === filter);
+    }
+
+    if (state || city) {
+      items = applyLocationFilter(items, { state, city });
+    }
+
+    if (q) {
+      const query = String(q).trim().toLowerCase();
+      items = items.filter(
+        (a) =>
+          a.title.toLowerCase().includes(query) ||
+          a.description.toLowerCase().includes(query) ||
+          a.categoryLabel.toLowerCase().includes(query) ||
+          String(a.state || "").toLowerCase().includes(query) ||
+          String(a.city || "").toLowerCase().includes(query) ||
+          a.location.toLowerCase().includes(query)
+      );
+    }
+
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.max(1, Math.min(50, parseInt(limit, 10) || 10));
+    const start = (pageNum - 1) * limitNum;
+    const paginated = items.slice(start, start + limitNum);
+
+    res.json({
+      articles: paginated.map((a) => formatArticle(a, bookmarkedSet)),
+      page: pageNum,
+      limit: limitNum,
+      total: items.length,
+      hasMore: start + limitNum < items.length,
+    });
+  } catch (err) {
+    next(err);
   }
-
-  const pageNum = Math.max(1, parseInt(page, 10) || 1);
-  const limitNum = Math.max(1, Math.min(50, parseInt(limit, 10) || 10));
-  const start = (pageNum - 1) * limitNum;
-  const paginated = items.slice(start, start + limitNum);
-
-  res.json({
-    articles: paginated.map((a) => formatArticle(a, bookmarkedSet)),
-    page: pageNum,
-    limit: limitNum,
-    total: items.length,
-    hasMore: start + limitNum < items.length,
-  });
 }
 
-function getArticleById(req, res) {
-  const db = readDb();
-  const article = db.articles.find((a) => a.id === req.params.id);
-  if (!article) {
-    return res.status(404).json({ error: "Article not found" });
+async function getArticleById(req, res, next) {
+  try {
+    const article = await dataService.incrementArticleViews(req.params.id);
+    if (!article) {
+      return res.status(404).json({ error: "Article not found" });
+    }
+    const db = await dataService.getAllState();
+    const bookmarkedSet = new Set(db.bookmarkedIds || []);
+    res.json({ article: formatArticle(article, bookmarkedSet) });
+  } catch (err) {
+    next(err);
   }
-
-  article.views = (article.views || 0) + 1;
-  writeDb(db);
-
-  const bookmarkedSet = new Set(db.bookmarkedIds || []);
-  res.json({ article: formatArticle(article, bookmarkedSet) });
 }
 
-function getBookmarks(req, res) {
-  const db = readDb();
-  const bookmarkedSet = new Set(db.bookmarkedIds || []);
-  const saved = db.articles
-    .filter((a) => bookmarkedSet.has(a.id))
-    .map((a) => formatArticle(a, bookmarkedSet));
-  res.json({ articles: saved, total: saved.length });
-}
-
-function toggleBookmark(req, res) {
-  const { id } = req.params;
-  const db = readDb();
-  const exists = db.articles.some((a) => a.id === id);
-  if (!exists) {
-    return res.status(404).json({ error: "Article not found" });
+async function getBookmarks(req, res, next) {
+  try {
+    const db = await dataService.getAllState();
+    const bookmarkedSet = new Set(db.bookmarkedIds || []);
+    const saved = db.articles
+      .filter((a) => bookmarkedSet.has(a.id))
+      .map((a) => formatArticle(a, bookmarkedSet));
+    res.json({ articles: saved, total: saved.length });
+  } catch (err) {
+    next(err);
   }
+}
 
-  const bookmarkedSet = new Set(db.bookmarkedIds || []);
-  if (bookmarkedSet.has(id)) {
-    bookmarkedSet.delete(id);
-  } else {
-    bookmarkedSet.add(id);
+async function toggleBookmark(req, res, next) {
+  try {
+    const result = await dataService.toggleBookmark(req.params.id);
+    if (!result) {
+      return res.status(404).json({ error: "Article not found" });
+    }
+    res.json(result);
+  } catch (err) {
+    next(err);
   }
-
-  db.bookmarkedIds = Array.from(bookmarkedSet);
-  writeDb(db);
-
-  res.json({
-    articleId: id,
-    isBookmarked: bookmarkedSet.has(id),
-    bookmarksCount: bookmarkedSet.size,
-  });
 }
 
-function getNotifications(req, res) {
-  const db = readDb();
-  const unreadCount = db.notifications.filter((n) => !n.read).length;
-  res.json({
-    unreadCount,
-    notifications: db.notifications,
-  });
-}
-
-function markNotificationRead(req, res) {
-  const db = readDb();
-  const notif = db.notifications.find((n) => n.id === req.params.id);
-  if (!notif) {
-    return res.status(404).json({ error: "Notification not found" });
+async function getNotifications(req, res, next) {
+  try {
+    const db = await dataService.getAllState();
+    const unreadCount = db.notifications.filter((n) => !n.read).length;
+    res.json({
+      unreadCount,
+      notifications: db.notifications,
+    });
+  } catch (err) {
+    next(err);
   }
-  notif.read = true;
-  writeDb(db);
-
-  const unreadCount = db.notifications.filter((n) => !n.read).length;
-  res.json({ notification: notif, unreadCount });
 }
 
-/**
- * Reverse geocode coordinates (lat, lon) to city & state using OpenStreetMap Nominatim.
- */
+async function markNotificationRead(req, res, next) {
+  try {
+    const result = await dataService.markNotificationRead(req.params.id);
+    if (!result) {
+      return res.status(404).json({ error: "Notification not found" });
+    }
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function reverseGeocode(req, res) {
   const { lat, lon } = req.query;
   if (!lat || !lon) {
@@ -323,9 +332,6 @@ async function reverseGeocode(req, res) {
   }
 }
 
-/**
- * Search cities/states via OpenStreetMap Nominatim for location selection.
- */
 async function searchPlace(req, res) {
   const { q } = req.query;
   if (!q || !String(q).trim()) {

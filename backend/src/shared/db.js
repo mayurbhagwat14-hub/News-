@@ -475,4 +475,5 @@ module.exports = {
   initDb,
   readDb,
   writeDb,
+  createSeedData,
 };

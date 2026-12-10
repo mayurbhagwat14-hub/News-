@@ -133,7 +133,22 @@ async function getHomeFeed(req, res, next) {
     }
 
     if (state || city || district || location) {
-      filtered = applyLocationFilter(filtered, { state, city, district, location });
+      if (category === "my-places" || filter === "state") {
+        filtered = applyLocationFilter(filtered, { state, city, district, location });
+      } else {
+        // Prioritize stories from the user's detected city/state while keeping broader news
+        const st = String(state || "").trim().toLowerCase();
+        const ct = String(city || "").trim().toLowerCase();
+        filtered.sort((a, b) => {
+          const aScore =
+            (ct && String(a.city || "").toLowerCase().includes(ct) ? 2 : 0) +
+            (st && String(a.state || "").toLowerCase().includes(st) ? 1 : 0);
+          const bScore =
+            (ct && String(b.city || "").toLowerCase().includes(ct) ? 2 : 0) +
+            (st && String(b.state || "").toLowerCase().includes(st) ? 1 : 0);
+          return bScore - aScore;
+        });
+      }
     } else if (category === "my-places") {
       const localOnly = filtered.filter((a) => a.mainCategory === "my-places");
       if (localOnly.length > 0) filtered = localOnly;
@@ -357,6 +372,35 @@ async function reverseGeocode(req, res) {
   }
 }
 
+async function detectIpLocation(req, res) {
+  try {
+    const response = await fetch("https://ipapi.co/json/", {
+      headers: { "User-Agent": "NewsApp/1.0" },
+    });
+    if (!response.ok) {
+      throw new Error(`IP geo responded with ${response.status}`);
+    }
+    const data = await response.json();
+    res.json({
+      city: data.city || "",
+      state: data.region || "",
+      country: data.country_name || "",
+      latitude: data.latitude ?? null,
+      longitude: data.longitude ?? null,
+      source: "ip",
+    });
+  } catch {
+    res.json({
+      city: "New Delhi",
+      state: "Delhi",
+      country: "India",
+      latitude: 28.6139,
+      longitude: 77.209,
+      source: "default",
+    });
+  }
+}
+
 async function searchPlace(req, res) {
   const { q } = req.query;
   if (!q || !String(q).trim()) {
@@ -407,5 +451,6 @@ module.exports = {
   getNotifications,
   markNotificationRead,
   reverseGeocode,
+  detectIpLocation,
   searchPlace,
 };

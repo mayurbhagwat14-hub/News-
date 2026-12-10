@@ -150,3 +150,18 @@
     0 6px 16px rgba(0, 82, 235, 0.3),
     0 0 12px rgba(0, 145, 255, 0.2);
 }
+
+.splash-reporter {
+  margin-top: 14px;
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  color: #2c4c82;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.splash-reporter strong {
+  color: #0645d8;
+  text-decoration: underline;
+}

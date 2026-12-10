@@ -162,6 +162,14 @@ function StartScreen() {
             Let&apos;s Get Started <span aria-hidden="true">→</span>
           </button>
         </div>
+
+        <button
+          type="button"
+          className="splash-reporter"
+          onClick={() => navigate('/user/reporter')}
+        >
+          Are you a reporter? <strong>Reporter Login</strong>
+        </button>
       </section>
     </main>
   )

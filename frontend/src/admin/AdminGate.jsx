@@ -121,6 +121,10 @@ function AdminGate({ children }) {
           <button type="submit" className="alog-submit" disabled={busy}>
             {busy ? 'Signing in...' : 'Sign in'}
           </button>
+
+          <p className="alog-reporter">
+            Are you a reporter? <Link to="/user/reporter">Reporter Login</Link>
+          </p>
         </form>
 
         <p className="alog-foot">News Admin Console</p>

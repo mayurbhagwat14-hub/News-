@@ -11,6 +11,7 @@ const {
   getNotifications,
   markNotificationRead,
   reverseGeocode,
+  detectIpLocation,
   searchPlace,
 } = require("./newsController");
 
@@ -26,6 +27,7 @@ router.get("/categories", getCategories);
 router.get("/languages", getEnabledLanguages);
 router.get("/locations", getAvailableLocations);
 router.get("/geo/reverse", reverseGeocode);
+router.get("/geo/ip", detectIpLocation);
 router.get("/geo/search", searchPlace);
 router.get("/home", getHomeFeed);
 router.get("/news", getNewsList);

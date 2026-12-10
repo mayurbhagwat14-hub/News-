@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import appLogo from '../assets/splash-logo.jpg'
 import BottomNav from './components/BottomNav'
 import HomeSkeleton from './components/HomeSkeleton'
+import CategoryIcon from './components/CategoryIcon'
+import { LANGUAGES, getSavedLanguage } from './config/languages'
 import { DISTRICTS, STATES, getSavedLocation, saveLocation } from './config/regions'
 import NewsImage from './components/NewsImage'
 import { newsApi } from './services/newsApi'
@@ -25,8 +27,9 @@ function HomeScreen() {
   const [detectingLoc, setDetectingLoc] = useState(false)
   const [locNotice, setLocNotice] = useState('')
 
-  const [languages, setLanguages] = useState([])
-  const [activeLanguage, setActiveLanguage] = useState('all')
+  // Chosen on the language screen; the header button opens it again.
+  const [activeLanguage] = useState(getSavedLanguage)
+  const languageName = LANGUAGES.find((l) => l.code === activeLanguage)?.name
 
   const [homeData, setHomeData] = useState(null)
   const [featuredIndex, setFeaturedIndex] = useState(0)
@@ -41,15 +44,13 @@ function HomeScreen() {
 
   const loadMetadata = useCallback(async () => {
     try {
-      const [catRes, notifRes, langRes] = await Promise.all([
+      const [catRes, notifRes] = await Promise.all([
         newsApi.getCategories(),
         newsApi.getNotifications(),
-        newsApi.getLanguages(),
       ])
       setMainCategories(catRes.mainCategories || [])
       setFilterTabs(catRes.filterTabs || [])
       setUnreadCount(notifRes.unreadCount || 0)
-      setLanguages(langRes.languages || [])
     } catch {
       // Metadata errors are surfaced if home feed also fails
     }
@@ -64,14 +65,12 @@ function HomeScreen() {
       }
       setError('')
 
-      const useLocation = activeCategory === 'my-places' || activeFilter === 'state'
-
       try {
         const data = await newsApi.getHomeFeed({
           category: activeCategory,
           filter: activeFilter,
-          state: useLocation ? selectedState : '',
-          district: useLocation ? selectedDistrict : '',
+          state: selectedState !== 'all' ? selectedState : '',
+          district: selectedDistrict !== 'all' ? selectedDistrict : '',
           language: activeLanguage,
         })
         setHomeData(data)
@@ -147,36 +146,65 @@ function HomeScreen() {
     setPullDistance(0)
   }
 
-  const handleDetectLocation = () => {
+  const applyDetectedGeo = useCallback((geo) => {
+    if (!geo) return
+    if (geo.state) setSelectedState(geo.state)
+    if (geo.city) setSelectedDistrict(geo.city)
+    if (geo.city || geo.state) {
+      setLocNotice(`Showing news near ${[geo.city, geo.state].filter(Boolean).join(', ')}`)
+    }
+  }, [])
+
+  const detectLocationWithFallback = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setDetectingLoc(true)
+      setLocNotice('')
+    }
+
+    const fallbackToIp = async () => {
+      try {
+        const ipGeo = await newsApi.detectIpLocation()
+        applyDetectedGeo(ipGeo)
+      } catch {
+        if (!silent) setLocNotice('Could not detect location. Select State/City manually.')
+      } finally {
+        if (!silent) setDetectingLoc(false)
+      }
+    }
+
     if (!navigator.geolocation) {
-      setLocNotice('Location not supported on this device.')
+      await fallbackToIp()
       return
     }
-    setDetectingLoc(true)
-    setLocNotice('')
+
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         try {
           const geo = await newsApi.reverseGeocode(pos.coords.latitude, pos.coords.longitude)
-          if (geo.state) setSelectedState(geo.state)
-          setSelectedDistrict(geo.city || 'all')
-          setLocNotice(
-            geo.city || geo.state
-              ? `Showing news near ${[geo.city, geo.state].filter(Boolean).join(', ')}`
-              : 'Location detected.'
-          )
-        } catch (err) {
-          setLocNotice(err.message || 'Map lookup failed.')
+          applyDetectedGeo(geo)
+        } catch {
+          await fallbackToIp()
+          return
         } finally {
-          setDetectingLoc(false)
+          if (!silent) setDetectingLoc(false)
         }
       },
-      () => {
-        setDetectingLoc(false)
-        setLocNotice('Location permission denied. Select State/City manually.')
+      async () => {
+        await fallbackToIp()
       },
-      { timeout: 8000 }
+      { timeout: 6000 }
     )
+  }, [applyDetectedGeo])
+
+  useEffect(() => {
+    if (!sessionStorage.getItem('news.autoGeoDone')) {
+      sessionStorage.setItem('news.autoGeoDone', '1')
+      detectLocationWithFallback({ silent: true })
+    }
+  }, [detectLocationWithFallback])
+
+  const handleDetectLocation = () => {
+    detectLocationWithFallback({ silent: false })
   }
 
   const showLocationBar = activeCategory === 'my-places' || activeFilter === 'state'
@@ -207,101 +235,101 @@ function HomeScreen() {
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Top Compact Header */}
-      <header className="home-header">
-        <div className="home-brand" onClick={() => navigate('/user/home')}>
-          <img src={appLogo} alt="News" className="home-brand-logo" />
-          <span className="home-brand-name">News</span>
-        </div>
-
-        <div className="home-header-actions">
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Search news"
-            onClick={() => navigate('/user/search')}
-          >
-            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="11" cy="11" r="7" />
-              <line x1="16.65" y1="16.65" x2="21" y2="21" />
-            </svg>
-          </button>
-
-          <button
-            type="button"
-            className="icon-btn notif-btn"
-            aria-label="Notifications"
-            onClick={() => navigate('/user/notifications')}
-          >
-            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-            </svg>
-            {unreadCount > 0 && (
-              <span className="notif-badge">{unreadCount > 9 ? '9+' : unreadCount}</span>
+      <div className="home-top">
+        <header className="home-header">
+          <div className="home-brand">
+            <img src={appLogo} alt="News" className="home-brand-logo" />
+            <span className="home-brand-name">{languageName}</span>
+            {selectedState !== 'all' && (
+              <button
+                type="button"
+                className="home-loc-badge"
+                onClick={() => setActiveCategory('my-places')}
+                title="Change location"
+              >
+                📍 {selectedDistrict !== 'all' ? selectedDistrict : selectedState}
+              </button>
             )}
-          </button>
-        </div>
-      </header>
+          </div>
 
-      {/* Main News Categories */}
-      {mainCategories.length > 0 && (
-        <div className="main-cats-bar" role="tablist" aria-label="Main Categories">
-          {mainCategories.map((cat) => (
+          <div className="home-header-actions">
             <button
-              key={cat.id}
               type="button"
-              role="tab"
-              aria-selected={activeCategory === cat.id}
-              className={`main-cat-tab ${activeCategory === cat.id ? 'is-active' : ''}`}
-              onClick={() => setActiveCategory(cat.id)}
+              className="icon-btn"
+              aria-label="Search news"
+              onClick={() => navigate('/user/search')}
             >
-              {cat.label}
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <line x1="15.5" y1="15.5" x2="21" y2="21" />
+              </svg>
             </button>
-          ))}
-        </div>
-      )}
 
-      {/* News Filter Chips */}
-      {filterTabs.length > 0 && (
-        <div className="filter-chips-bar" role="tablist" aria-label="News Filters">
-          {filterTabs.map((tab) => (
             <button
-              key={tab.id}
               type="button"
-              role="tab"
-              aria-selected={activeFilter === tab.id}
-              className={`filter-chip ${activeFilter === tab.id ? 'is-active' : ''}`}
-              onClick={() => (tab.path ? navigate(tab.path) : setActiveFilter(tab.id))}
+              className="icon-btn"
+              aria-label="Change language"
+              onClick={() => navigate('/user/language')}
             >
-              {tab.label}
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v5" />
+                <rect x="9" y="9" width="12" height="12" rx="1" />
+                <path d="M6 12l3-6 2 4M7 10h3M12.500 18l2.500-6 2.500 6M13.500 16h3" />
+              </svg>
             </button>
-          ))}
-        </div>
-      )}
 
-      {/* Enabled Languages Strip (controlled by Admin toggles) */}
-      {languages.length > 0 && (
-        <div className="lang-strip" role="tablist" aria-label="Available Languages">
-          <button
-            type="button"
-            className={`lang-pill ${activeLanguage === 'all' ? 'is-active' : ''}`}
-            onClick={() => setActiveLanguage('all')}
-          >
-            All ({languages.length})
-          </button>
-          {languages.map((lang) => (
             <button
-              key={lang.code}
               type="button"
-              className={`lang-pill ${activeLanguage === lang.code ? 'is-active' : ''}`}
-              onClick={() => setActiveLanguage(lang.code)}
+              className="icon-btn"
+              aria-label="Notifications"
+              onClick={() => navigate('/user/notifications')}
             >
-              {lang.nativeName}
+              <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              {unreadCount > 0 && (
+                <span className="notif-badge">{unreadCount > 9 ? '9+' : unreadCount}</span>
+              )}
             </button>
-          ))}
-        </div>
-      )}
+          </div>
+        </header>
+
+        {mainCategories.length > 0 && (
+          <div className="main-cats-bar" role="tablist" aria-label="Main Categories">
+            {mainCategories.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                role="tab"
+                aria-selected={activeCategory === cat.id}
+                className={`main-cat-tab ${activeCategory === cat.id ? 'is-active' : ''}`}
+                onClick={() => setActiveCategory(cat.id)}
+              >
+                <CategoryIcon id={cat.id} />
+                {cat.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {filterTabs.length > 0 && (
+          <div className="filter-chips-bar" role="tablist" aria-label="News Filters">
+            {filterTabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={activeFilter === tab.id}
+                className={`filter-chip ${activeFilter === tab.id ? 'is-active' : ''}`}
+                onClick={() => (tab.path ? navigate(tab.path) : setActiveFilter(tab.id))}
+              >
+                {tab.id === 'top-news' ? 'Top News' : tab.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* State & City Map Location Bar (My Places / State filter) */}
       {showLocationBar && (

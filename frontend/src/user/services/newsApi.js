@@ -38,6 +38,9 @@ export const newsApi = {
   reverseGeocode(lat, lon) {
     return request(`/api/user/geo/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`)
   },
+  detectIpLocation() {
+    return request('/api/user/geo/ip')
+  },
   searchPlaces(q) {
     return request(`/api/user/geo/search?q=${encodeURIComponent(q)}`)
   },

@@ -1,6 +1,7 @@
 :root {
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'IBM Plex Sans', 'Noto Sans', system-ui, -apple-system, sans-serif;
   line-height: 1.5;
+  font-weight: 400;
   color: #0b2545;
   background-color: #ffffff;
   font-synthesis: none;
@@ -20,4 +21,11 @@ body {
 #root {
   width: 100%;
   min-height: 100dvh;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }

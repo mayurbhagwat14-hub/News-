@@ -22,8 +22,13 @@ const articleSchema = new mongoose.Schema(
     isTopHeadline: { type: Boolean, default: false },
     isTrending: { type: Boolean, default: false },
     hasVideo: { type: Boolean, default: false },
+    videoUrl: { type: String, default: "" },
     engagementCount: { type: Number, default: 0 },
     views: { type: Number, default: 0 },
+    likes: { type: Number, default: 0 },
+    contentType: { type: String, default: "article", index: true },
+    district: { type: String, default: "", index: true },
+    reporterId: { type: String, default: "", index: true },
   },
   { timestamps: true }
 );

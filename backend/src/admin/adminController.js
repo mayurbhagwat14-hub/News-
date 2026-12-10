@@ -115,6 +115,9 @@ async function createArticle(req, res, next) {
       isTopHeadline = false,
       isTrending = false,
       hasVideo = false,
+      videoUrl = "",
+      contentType = "article",
+      district = "",
     } = req.body || {};
 
     if (!title || !String(title).trim()) {
@@ -151,8 +154,12 @@ async function createArticle(req, res, next) {
       isBreaking: Boolean(isBreaking),
       isTopHeadline: Boolean(isTopHeadline),
       isTrending: Boolean(isTrending),
-      hasVideo: Boolean(hasVideo),
+      hasVideo: Boolean(hasVideo || videoUrl),
+      videoUrl: String(videoUrl || "").trim(),
+      contentType,
+      district: String(district || "").trim(),
       engagementCount: 0,
+      likes: 0,
       views: 0,
     };
 
@@ -184,6 +191,9 @@ async function updateArticle(req, res, next) {
       "isTopHeadline",
       "isTrending",
       "hasVideo",
+      "videoUrl",
+      "contentType",
+      "district",
     ];
 
     const updates = {};

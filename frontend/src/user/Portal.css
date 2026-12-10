@@ -1,0 +1,94 @@
+.portal-content { max-width: 520px; margin: 0 auto; }
+.portal-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 4px 12px rgba(10, 35, 90, 0.06);
+}
+.portal-card h2 { margin: 0 0 8px; font-size: 1rem; }
+.portal-card p { margin: 0 0 6px; font-size: 0.9rem; color: #1c2f52; }
+.portal-form { display: flex; flex-direction: column; gap: 12px; }
+.portal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #5b6d8c;
+}
+.portal-field input,
+.portal-field select,
+.portal-field textarea {
+  border: 1px solid #d7e2f3;
+  border-radius: 10px;
+  padding: 11px 12px;
+  font-size: 0.92rem;
+  color: #081c4b;
+  background: #fff;
+}
+.portal-btn {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #0645d8;
+  border-radius: 999px;
+  padding: 12px;
+  background: #0645d8;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.portal-btn:disabled { opacity: 0.55; }
+.portal-btn.is-outline { background: #fff; color: #0645d8; }
+.portal-msg {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #e8f8ee;
+  color: #14693a;
+  font-size: 0.86rem;
+}
+.portal-msg.is-error { background: #fdecec; color: #b00713; }
+.portal-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+.portal-tabs button {
+  flex: 1;
+  border: 1px solid #d7e2f3;
+  border-radius: 999px;
+  padding: 8px;
+  background: #fff;
+  color: #081c4b;
+  font-weight: 600;
+  cursor: pointer;
+}
+.portal-tabs button.is-active { background: #0645d8; border-color: #0645d8; color: #fff; }
+.portal-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.portal-stats div {
+  background: #fff;
+  border-radius: 12px;
+  padding: 10px;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(10, 35, 90, 0.06);
+}
+.portal-stats strong { display: block; font-size: 1.1rem; color: #0645d8; }
+.portal-stats span { font-size: 0.72rem; color: #5b6d8c; }
+.portal-status {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #a86b00;
+}
+.portal-status.is-approved,
+.portal-status.is-paid { color: #14803c; }
+.portal-status.is-rejected,
+.portal-status.is-blocked { color: #e50918; }
+.detail-video { width: 100%; border-radius: 14px; margin-bottom: 14px; background: #000; }
+.detail-actions { display: flex; gap: 10px; margin-top: 18px; }

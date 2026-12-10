@@ -1,16 +1,37 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
+const TOKEN_KEY = 'news.adminToken'
+const EMAIL_KEY = 'news.adminEmail'
+
+// sessionStorage: the admin is logged out when the browser tab is closed.
+export const adminSession = {
+  get: () => sessionStorage.getItem(TOKEN_KEY),
+  email: () => sessionStorage.getItem(EMAIL_KEY) || '',
+  set(token, email) {
+    sessionStorage.setItem(TOKEN_KEY, token)
+    sessionStorage.setItem(EMAIL_KEY, email)
+  },
+  clear() {
+    sessionStorage.removeItem(TOKEN_KEY)
+    sessionStorage.removeItem(EMAIL_KEY)
+    window.dispatchEvent(new Event('admin-logout'))
+  },
+}
+
 async function request(path, options = {}) {
+  const token = adminSession.get()
   const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...(token && { Authorization: `Bearer ${token}` }),
       ...options.headers,
     },
-    ...options,
   })
 
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
+    if (response.status === 401 && token) adminSession.clear()
     throw new Error(body.error || `Request failed (${response.status})`)
   }
 
@@ -18,6 +39,36 @@ async function request(path, options = {}) {
 }
 
 export const adminApi = {
+  login(email, password) {
+    return request('/api/admin/login', { method: 'POST', body: JSON.stringify({ email, password }) })
+  },
+  getNewsroom() {
+    return request('/api/admin/newsroom')
+  },
+  setReporterStatus(id, status) {
+    return request(`/api/admin/reporters/${encodeURIComponent(id)}/status`, {
+      method: 'PUT',
+      body: JSON.stringify({ status }),
+    })
+  },
+  reviewSubmission(id, action) {
+    return request(`/api/admin/submissions/${encodeURIComponent(id)}/review`, {
+      method: 'PUT',
+      body: JSON.stringify({ action }),
+    })
+  },
+  addPayment(payload) {
+    return request('/api/admin/payments', { method: 'POST', body: JSON.stringify(payload) })
+  },
+  markPaymentPaid(id) {
+    return request(`/api/admin/payments/${encodeURIComponent(id)}/paid`, { method: 'PUT' })
+  },
+  addEpaper(payload) {
+    return request('/api/admin/epapers', { method: 'POST', body: JSON.stringify(payload) })
+  },
+  deleteEpaper(id) {
+    return request(`/api/admin/epapers/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
   getStats() {
     return request('/api/admin/stats')
   },

@@ -47,6 +47,25 @@ async function incrementArticleViews(id) {
   return article;
 }
 
+async function likeArticle(id, delta) {
+  if (isMongoReady()) {
+    const filter = delta < 0 ? { id, likes: { $gt: 0 } } : { id };
+    const updated = await Article.findOneAndUpdate(
+      filter,
+      { $inc: { likes: delta } },
+      { returnDocument: "after" }
+    ).lean();
+    return updated || Article.findOne({ id }).lean();
+  }
+
+  const db = readDb();
+  const article = db.articles.find((a) => a.id === id);
+  if (!article) return null;
+  article.likes = Math.max(0, (article.likes || 0) + delta);
+  writeDb(db);
+  return article;
+}
+
 async function toggleBookmark(articleId) {
   if (isMongoReady()) {
     const exists = await Article.exists({ id: articleId });
@@ -228,6 +247,7 @@ module.exports = {
   getAllState,
   incrementArticleViews,
   toggleBookmark,
+  likeArticle,
   markNotificationRead,
   toggleLanguage,
   createArticle,

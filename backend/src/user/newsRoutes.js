@@ -14,7 +14,13 @@ const {
   searchPlace,
 } = require("./newsController");
 
+const { getEpapers, sendContactMessage, likeArticle } = require("./portalController");
+
 const router = express.Router();
+
+router.get("/epapers", getEpapers);
+router.post("/contact", sendContactMessage);
+router.post("/news/:id/like", likeArticle);
 
 router.get("/categories", getCategories);
 router.get("/languages", getEnabledLanguages);

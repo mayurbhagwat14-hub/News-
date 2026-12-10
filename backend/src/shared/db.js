@@ -14,16 +14,24 @@ const MAIN_CATEGORIES = [
   { id: "opinion", label: "Opinion" },
 ];
 
+// Tabs with a `path` open their own screen instead of filtering the home feed.
 const FILTER_TABS = [
   { id: "top-news", label: "Home" },
-  { id: "national", label: "India" },
-  { id: "world", label: "World" },
-  { id: "business", label: "Business" },
-  { id: "politics", label: "Politics" },
+  { id: "today", label: "Today" },
+  { id: "national", label: "National" },
+  { id: "state", label: "State" },
+  { id: "world", label: "International" },
+  { id: "politics", label: "Political" },
+  { id: "election", label: "Election" },
+  { id: "crime", label: "Crime" },
   { id: "sports", label: "Sports" },
+  { id: "cricket", label: "Cricket" },
+  { id: "videos", label: "Video News", path: "/user/videos" },
+  { id: "stories", label: "Stories", path: "/user/stories" },
+  { id: "epaper", label: "E-Paper", path: "/user/epaper" },
+  { id: "business", label: "Business" },
   { id: "technology", label: "Technology" },
   { id: "entertainment", label: "Entertainment" },
-  { id: "state", label: "State" },
 ];
 
 const DEFAULT_LANGUAGES = [
@@ -443,6 +451,7 @@ function readDb() {
   initDb();
   const raw = fs.readFileSync(DB_PATH, "utf8");
   const parsed = JSON.parse(raw);
+  parsed.filterTabs = FILTER_TABS; // tabs are defined in code, not stored data
   // Ensure existing DB records have state/city and languages fields
   let migrated = false;
   if (!Array.isArray(parsed.languages) || parsed.languages.length === 0) {
@@ -476,4 +485,5 @@ module.exports = {
   readDb,
   writeDb,
   createSeedData,
+  FILTER_TABS,
 };

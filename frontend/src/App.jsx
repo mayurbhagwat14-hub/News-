@@ -1,12 +1,19 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import AdminPortal from './admin/AdminPortal'
+import AdminApp from './admin/AdminApp'
+import AboutScreen from './user/AboutScreen'
+import ContactScreen from './user/ContactScreen'
+import EpaperScreen from './user/EpaperScreen'
+import LocationScreen from './user/LocationScreen'
+import ReporterScreen from './user/reporter/ReporterScreen'
 import HomeScreen from './user/HomeScreen'
 import LanguageScreen from './user/LanguageScreen'
 import NewsDetailScreen from './user/NewsDetailScreen'
 import NewsListScreen from './user/NewsListScreen'
 import NotificationsScreen from './user/NotificationsScreen'
 import ProfileScreen from './user/ProfileScreen'
+import SavedArticlesScreen from './user/SavedArticlesScreen'
 import SearchScreen from './user/SearchScreen'
+import ShortsScreen from './user/ShortsScreen'
 import StartScreen from './user/StartScreen'
 
 function App() {
@@ -27,10 +34,7 @@ function App() {
           path="/user/trending"
           element={<NewsListScreen title="Trending Stories" type="trending" />}
         />
-        <Route
-          path="/user/shorts"
-          element={<NewsListScreen title="News Shorts" type="shorts" showBottomNav />}
-        />
+        <Route path="/user/shorts" element={<ShortsScreen />} />
         <Route
           path="/user/for-you"
           element={<NewsListScreen title="For You" type="for-you" showBottomNav />}
@@ -38,7 +42,15 @@ function App() {
         <Route path="/user/search" element={<SearchScreen />} />
         <Route path="/user/notifications" element={<NotificationsScreen />} />
         <Route path="/user/profile" element={<ProfileScreen />} />
-        <Route path="/admin/*" element={<AdminPortal />} />
+        <Route path="/user/saved" element={<SavedArticlesScreen />} />
+        <Route path="/user/about" element={<AboutScreen />} />
+        <Route path="/user/contact" element={<ContactScreen />} />
+        <Route path="/user/epaper" element={<EpaperScreen />} />
+        <Route path="/user/location" element={<LocationScreen />} />
+        <Route path="/user/reporter" element={<ReporterScreen />} />
+        <Route path="/user/videos" element={<NewsListScreen key="videos" title="Video News" type="videos" />} />
+        <Route path="/user/stories" element={<NewsListScreen key="stories" title="Story News" type="stories" />} />
+        <Route path="/admin/*" element={<AdminApp />} />
         <Route path="*" element={<Navigate to="/user" replace />} />
       </Routes>
     </BrowserRouter>

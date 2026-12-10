@@ -5,6 +5,7 @@ const cors = require("cors");
 const { connectDatabase, isMongoReady } = require("./src/config/database");
 const userNewsRoutes = require("./src/user/newsRoutes");
 const adminRoutes = require("./src/admin/adminRoutes");
+const reporterRoutes = require("./src/reporter/reporterRoutes");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -37,6 +38,7 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/user", userNewsRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/reporter", reporterRoutes);
 
 app.use("/api", (req, res) => {
   res.status(404).json({ error: `API route not found: ${req.method} ${req.originalUrl}` });

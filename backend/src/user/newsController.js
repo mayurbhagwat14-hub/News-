@@ -9,8 +9,25 @@ function formatArticle(article, bookmarkedSet) {
   };
 }
 
-function applyLocationFilter(items, { state, city, location }) {
+// "today" is date based; every other tab matches the article category.
+// Cricket stories also count as sports.
+function matchesFilter(article, filter) {
+  if (filter === "today") {
+    return Date.now() - new Date(article.publishedAt).getTime() < 24 * 3600 * 1000;
+  }
+  if (filter === "sports") return ["sports", "cricket"].includes(article.filterCategory);
+  return article.filterCategory === filter;
+}
+
+function applyLocationFilter(items, { state, city, district, location }) {
   let result = items;
+
+  if (district && district !== "all") {
+    const dt = String(district).trim().toLowerCase();
+    result = result.filter((a) =>
+      [a.district, a.city, a.location].some((v) => String(v || "").toLowerCase().includes(dt))
+    );
+  }
 
   if (state && state !== "all") {
     const st = String(state).trim().toLowerCase();
@@ -30,7 +47,7 @@ function applyLocationFilter(items, { state, city, location }) {
     );
   }
 
-  if (location && !state && !city) {
+  if (location && !state && !city && !district) {
     const loc = String(location).trim().toLowerCase();
     result = result.filter(
       (a) =>
@@ -97,7 +114,7 @@ async function getHomeFeed(req, res, next) {
     const enabledLangs = new Set(
       (db.languages || []).filter((l) => l.enabled).map((l) => l.code)
     );
-    const { category = "news", filter = "top-news", state, city, location, language } = req.query;
+    const { category = "news", filter = "top-news", state, city, district, location, language } = req.query;
 
     let filtered = db.articles.filter(
       (a) => enabledLangs.size === 0 || enabledLangs.has(a.language || "en")
@@ -112,11 +129,11 @@ async function getHomeFeed(req, res, next) {
     }
 
     if (filter && filter !== "top-news") {
-      filtered = filtered.filter((a) => a.filterCategory === filter);
+      filtered = filtered.filter((a) => matchesFilter(a, filter));
     }
 
-    if (state || city || location) {
-      filtered = applyLocationFilter(filtered, { state, city, location });
+    if (state || city || district || location) {
+      filtered = applyLocationFilter(filtered, { state, city, district, location });
     } else if (category === "my-places") {
       const localOnly = filtered.filter((a) => a.mainCategory === "my-places");
       if (localOnly.length > 0) filtered = localOnly;
@@ -163,6 +180,7 @@ async function getNewsList(req, res, next) {
       filter,
       state,
       city,
+      district,
       language,
       q,
       page = "1",
@@ -177,14 +195,21 @@ async function getNewsList(req, res, next) {
       items = items.filter((a) => (a.language || "en") === language);
     }
 
-    if (type === "headlines") {
+    items.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
+
+    if (type === "videos") {
+      items = items.filter((a) => a.hasVideo || a.videoUrl || a.contentType === "video");
+    } else if (type === "stories") {
+      items = items.filter((a) => a.contentType === "story");
+    } else if (type === "headlines") {
       items = items.filter((a) => a.isTopHeadline);
     } else if (type === "trending") {
       items = items
         .filter((a) => a.isTrending)
         .sort((a, b) => b.views - a.views);
     } else if (type === "shorts") {
-      items = items
+      const videoItems = items.filter((a) => a.hasVideo || a.videoUrl);
+      items = (videoItems.length > 0 ? videoItems : items)
         .slice()
         .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
     } else if (type === "for-you") {
@@ -196,11 +221,11 @@ async function getNewsList(req, res, next) {
     }
 
     if (filter && filter !== "top-news") {
-      items = items.filter((a) => a.filterCategory === filter);
+      items = items.filter((a) => matchesFilter(a, filter));
     }
 
-    if (state || city) {
-      items = applyLocationFilter(items, { state, city });
+    if (state || city || district) {
+      items = applyLocationFilter(items, { state, city, district });
     }
 
     if (q) {

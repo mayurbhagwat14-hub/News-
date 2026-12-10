@@ -41,10 +41,10 @@ export const newsApi = {
   searchPlaces(q) {
     return request(`/api/user/geo/search?q=${encodeURIComponent(q)}`)
   },
-  getHomeFeed({ category = 'news', filter = 'top-news', state = '', city = '', location = '', language = 'all' } = {}) {
+  getHomeFeed({ category = 'news', filter = 'top-news', state = '', district = '', location = '', language = 'all' } = {}) {
     const params = new URLSearchParams({ category, filter })
     if (state && state !== 'all') params.set('state', state)
-    if (city && city !== 'all') params.set('city', city)
+    if (district && district !== 'all') params.set('district', district)
     if (location) params.set('location', location)
     if (language && language !== 'all') params.set('language', language)
     return request(`/api/user/home?${params.toString()}`)

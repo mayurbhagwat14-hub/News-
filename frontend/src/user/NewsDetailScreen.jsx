@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import NewsImage from './components/NewsImage'
 import { newsApi } from './services/newsApi'
+import { portalApi } from './services/portalApi'
 import { formatRelativeTime } from './utils/formatters'
 import './HomeScreen.css'
 import './SubScreens.css'
+import './Portal.css'
 
 function NewsDetailScreen() {
   const { id } = useParams()
@@ -12,6 +14,7 @@ function NewsDetailScreen() {
   const [article, setArticle] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [liked, setLiked] = useState(() => localStorage.getItem(`news.liked.${id}`) === '1')
 
   const loadArticle = async () => {
     setLoading(true)
@@ -29,6 +32,18 @@ function NewsDetailScreen() {
   useEffect(() => {
     loadArticle()
   }, [id])
+
+  const handleLike = async () => {
+    try {
+      const res = await portalApi.like(article.id, !liked)
+      if (liked) localStorage.removeItem(`news.liked.${article.id}`)
+      else localStorage.setItem(`news.liked.${article.id}`, '1')
+      setLiked(!liked)
+      setArticle((prev) => ({ ...prev, likes: res.likes }))
+    } catch {
+      // Keep the current like state if the request fails
+    }
+  }
 
   const handleBookmark = async () => {
     if (!article) return
@@ -73,7 +88,11 @@ function NewsDetailScreen() {
 
         {!loading && !error && article && (
           <article>
-            <NewsImage src={article.imageUrl} alt={article.title} className="detail-hero" loading="eager" />
+            {/\.(mp4|webm|ogg)(\?|$)/i.test(article.videoUrl || '') ? (
+              <video src={article.videoUrl} className="detail-video" controls playsInline />
+            ) : (
+              <NewsImage src={article.imageUrl} alt={article.title} className="detail-hero" loading="eager" />
+            )}
             <div className="detail-meta-row">
               <span className="cat-pill">{article.categoryLabel}</span>
               <span className="detail-time">{formatRelativeTime(article.publishedAt)}</span>
@@ -83,6 +102,16 @@ function NewsDetailScreen() {
               By {article.author} • {article.location}
             </p>
             <p className="detail-body">{article.description}</p>
+            <div className="detail-actions">
+              <button type="button" className={`portal-btn ${liked ? '' : 'is-outline'}`} onClick={handleLike}>
+                ♥ {article.likes || 0} {liked ? 'Liked' : 'Like'}
+              </button>
+              {/^https?:/i.test(article.videoUrl || '') && (
+                <a className="portal-btn" href={article.videoUrl} target="_blank" rel="noreferrer">
+                  ▶ Watch Video
+                </a>
+              )}
+            </div>
           </article>
         )}
       </main>

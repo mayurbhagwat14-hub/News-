@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import appLogo from '../assets/splash-logo.jpg'
 import BottomNav from './components/BottomNav'
 import HomeSkeleton from './components/HomeSkeleton'
+import { DISTRICTS, STATES, getSavedLocation, saveLocation } from './config/regions'
 import NewsImage from './components/NewsImage'
 import { newsApi } from './services/newsApi'
 import { formatRelativeTime } from './utils/formatters'
@@ -19,9 +20,8 @@ function HomeScreen() {
   const [activeCategory, setActiveCategory] = useState('news')
   const [activeFilter, setActiveFilter] = useState('top-news')
 
-  const [locations, setLocations] = useState([])
-  const [selectedState, setSelectedState] = useState('all')
-  const [selectedCity, setSelectedCity] = useState('all')
+  const [selectedState, setSelectedState] = useState(() => getSavedLocation().state)
+  const [selectedDistrict, setSelectedDistrict] = useState(() => getSavedLocation().district)
   const [detectingLoc, setDetectingLoc] = useState(false)
   const [locNotice, setLocNotice] = useState('')
 
@@ -41,16 +41,14 @@ function HomeScreen() {
 
   const loadMetadata = useCallback(async () => {
     try {
-      const [catRes, notifRes, locRes, langRes] = await Promise.all([
+      const [catRes, notifRes, langRes] = await Promise.all([
         newsApi.getCategories(),
         newsApi.getNotifications(),
-        newsApi.getLocations(),
         newsApi.getLanguages(),
       ])
       setMainCategories(catRes.mainCategories || [])
       setFilterTabs(catRes.filterTabs || [])
       setUnreadCount(notifRes.unreadCount || 0)
-      setLocations(locRes.locations || [])
       setLanguages(langRes.languages || [])
     } catch {
       // Metadata errors are surfaced if home feed also fails
@@ -73,7 +71,7 @@ function HomeScreen() {
           category: activeCategory,
           filter: activeFilter,
           state: useLocation ? selectedState : '',
-          city: useLocation ? selectedCity : '',
+          district: useLocation ? selectedDistrict : '',
           language: activeLanguage,
         })
         setHomeData(data)
@@ -85,8 +83,12 @@ function HomeScreen() {
         setRefreshing(false)
       }
     },
-    [activeCategory, activeFilter, selectedState, selectedCity, activeLanguage]
+    [activeCategory, activeFilter, selectedState, selectedDistrict, activeLanguage]
   )
+
+  useEffect(() => {
+    saveLocation({ state: selectedState, district: selectedDistrict })
+  }, [selectedState, selectedDistrict])
 
   useEffect(() => {
     loadMetadata()
@@ -157,7 +159,7 @@ function HomeScreen() {
         try {
           const geo = await newsApi.reverseGeocode(pos.coords.latitude, pos.coords.longitude)
           if (geo.state) setSelectedState(geo.state)
-          if (geo.city) setSelectedCity(geo.city)
+          setSelectedDistrict(geo.city || 'all')
           setLocNotice(
             geo.city || geo.state
               ? `Showing news near ${[geo.city, geo.state].filter(Boolean).join(', ')}`
@@ -178,9 +180,12 @@ function HomeScreen() {
   }
 
   const showLocationBar = activeCategory === 'my-places' || activeFilter === 'state'
-  const availableCities =
-    locations.find((l) => l.state === selectedState)?.cities ||
-    locations.flatMap((l) => l.cities)
+  const knownDistricts = DISTRICTS[selectedState] || []
+  // Keep a typed or GPS-detected district selectable even if it is not in the list.
+  const districtOptions =
+    selectedDistrict === 'all' || knownDistricts.includes(selectedDistrict)
+      ? knownDistricts
+      : [selectedDistrict, ...knownDistricts]
 
   const featuredList = homeData?.featured || []
   const activeFeatured = featuredList[featuredIndex] || featuredList[0] || null
@@ -267,7 +272,7 @@ function HomeScreen() {
               role="tab"
               aria-selected={activeFilter === tab.id}
               className={`filter-chip ${activeFilter === tab.id ? 'is-active' : ''}`}
-              onClick={() => setActiveFilter(tab.id)}
+              onClick={() => (tab.path ? navigate(tab.path) : setActiveFilter(tab.id))}
             >
               {tab.label}
             </button>
@@ -307,26 +312,26 @@ function HomeScreen() {
               value={selectedState}
               onChange={(e) => {
                 setSelectedState(e.target.value)
-                setSelectedCity('all')
+                setSelectedDistrict('all')
               }}
             >
               <option value="all">All States</option>
-              {locations.map((loc) => (
-                <option key={loc.state} value={loc.state}>
-                  {loc.state}
+              {STATES.map((state) => (
+                <option key={state} value={state}>
+                  {state}
                 </option>
               ))}
             </select>
 
             <select
-              aria-label="Select City"
-              value={selectedCity}
-              onChange={(e) => setSelectedCity(e.target.value)}
+              aria-label="Select District"
+              value={selectedDistrict}
+              onChange={(e) => setSelectedDistrict(e.target.value)}
             >
-              <option value="all">All Cities</option>
-              {availableCities.map((city) => (
-                <option key={city} value={city}>
-                  {city}
+              <option value="all">All Districts</option>
+              {districtOptions.map((district) => (
+                <option key={district} value={district}>
+                  {district}
                 </option>
               ))}
             </select>

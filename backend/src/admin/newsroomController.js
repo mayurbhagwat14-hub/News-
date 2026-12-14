@@ -1,30 +1,23 @@
 const store = require("../shared/store");
 const dataService = require("../shared/dataService");
 const { publicReporter } = require("../reporter/reporterController");
+const { publicUser } = require("../user/userAuthController");
 const { FILTER_TABS } = require("../shared/db");
 const { text, isSafeUrl } = require("../shared/validate");
 
 async function getNewsroom(req, res) {
-  const [reporters, submissions, payments, epapers, messages] = await Promise.all(
-    ["reporters", "submissions", "payments", "epapers", "messages"].map((n) => store.list(n))
+  const [reporters, users, zones, submissions, payments, epapers, messages] = await Promise.all(
+    ["reporters", "users", "zones", "submissions", "payments", "epapers", "messages"].map((n) => store.list(n))
   );
   res.json({
     reporters: reporters.map(publicReporter),
+    users: users.map(publicUser),
+    zones: zones.map(({ coordinates, ...z }) => z),
     submissions,
     payments,
     epapers,
     messages,
   });
-}
-
-async function setReporterStatus(req, res) {
-  const status = req.body?.status;
-  if (!["approved", "blocked"].includes(status)) {
-    return res.status(400).json({ error: "Status must be approved or blocked" });
-  }
-  const reporter = await store.update("reporters", req.params.id, { status });
-  if (!reporter) return res.status(404).json({ error: "Reporter not found" });
-  res.json({ reporter: publicReporter(reporter) });
 }
 
 async function reviewSubmission(req, res) {
@@ -46,7 +39,10 @@ async function reviewSubmission(req, res) {
     return res.json({ submission: updated });
   }
 
-  const reporter = await store.findOne("reporters", { id: sub.reporterId });
+  const owner =
+    sub.source === "user"
+      ? await store.findOne("users", { id: sub.userId })
+      : await store.findOne("reporters", { id: sub.reporterId });
   const label = FILTER_TABS.find((t) => t.id === sub.filterCategory)?.label || "News";
   const article = await dataService.createArticle({
     id: `art-${Date.now()}`,
@@ -60,8 +56,10 @@ async function reviewSubmission(req, res) {
     videoUrl: sub.videoUrl,
     hasVideo: Boolean(sub.videoUrl),
     publishedAt: new Date().toISOString(),
-    author: reporter?.name || "Reporter",
-    reporterId: sub.reporterId,
+    author: owner?.name || (sub.source === "user" ? "Citizen Reporter" : "Reporter"),
+    reporterId: sub.reporterId || "",
+    userId: sub.userId || "",
+    zoneId: sub.zoneId || "",
     language: sub.language,
     state: sub.state,
     district: sub.district,
@@ -125,7 +123,6 @@ async function deleteEpaper(req, res) {
 
 module.exports = {
   getNewsroom,
-  setReporterStatus,
   reviewSubmission,
   addPayment,
   markPaymentPaid,

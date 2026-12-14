@@ -8,7 +8,30 @@ function define(name, fields) {
   return mongoose.model(name, schema);
 }
 
+// One-time KYC shared by users and reporters (see shared/kyc.js).
+const kycFields = {
+  kyc: mongoose.Schema.Types.Mixed,
+  kycStatus: { type: String, default: "not_submitted" }, // not_submitted | pending | verified | rejected
+  kycNote: String,
+  zoneId: { type: String, index: true },
+};
+
 module.exports = {
+  zones: define("Zone", {
+    name: { type: String, index: true },
+    country: { type: String, default: "India" },
+    serviceLocation: String,
+    unit: { type: String, default: "kilometer" },
+    coordinates: [{ _id: false, latitude: Number, longitude: Number }],
+    isActive: { type: Boolean, default: true, index: true },
+  }),
+  users: define("User", {
+    name: String,
+    phone: { type: String, index: true },
+    sessionHash: String,
+    status: { type: String, default: "active" }, // active | blocked
+    ...kycFields,
+  }),
   reporters: define("Reporter", {
     name: String,
     phone: { type: String, index: true },
@@ -18,9 +41,13 @@ module.exports = {
     passwordHash: String,
     sessionHash: String,
     status: { type: String, default: "pending" },
+    ...kycFields,
   }),
   submissions: define("Submission", {
+    source: { type: String, default: "reporter" }, // reporter | user
     reporterId: { type: String, index: true },
+    userId: { type: String, index: true },
+    zoneId: { type: String, index: true },
     title: String,
     description: String,
     contentType: String,

@@ -46,10 +46,64 @@ export const adminApi = {
     return request('/api/admin/newsroom')
   },
   setReporterStatus(id, status) {
-    return request(`/api/admin/reporters/${encodeURIComponent(id)}/status`, {
+    return adminApi.setPersonStatus('reporters', id, status)
+  },
+
+  // ----- Zones (polygons drawn on Google Maps) -----
+  getZones() {
+    return request('/api/admin/zones')
+  },
+  getZone(id) {
+    return request(`/api/admin/zones/${encodeURIComponent(id)}`)
+  },
+  saveZone(id, payload) {
+    return request(id ? `/api/admin/zones/${encodeURIComponent(id)}` : '/api/admin/zones', {
+      method: id ? 'PUT' : 'POST',
+      body: JSON.stringify(payload),
+    })
+  },
+  setZoneActive(id, isActive) {
+    return request(`/api/admin/zones/${encodeURIComponent(id)}/active`, {
+      method: 'PUT',
+      body: JSON.stringify({ isActive }),
+    })
+  },
+  deleteZone(id) {
+    return request(`/api/admin/zones/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+
+  // ----- Users and reporters (kind = 'users' | 'reporters') -----
+  getUsers() {
+    return request('/api/admin/users')
+  },
+  getPerson(kind, id) {
+    return request(`/api/admin/people/${kind}/${encodeURIComponent(id)}`)
+  },
+  reviewKyc(kind, id, action, note = '') {
+    return request(`/api/admin/people/${kind}/${encodeURIComponent(id)}/kyc`, {
+      method: 'PUT',
+      body: JSON.stringify({ action, note }),
+    })
+  },
+  setPersonStatus(kind, id, status) {
+    return request(`/api/admin/people/${kind}/${encodeURIComponent(id)}/status`, {
       method: 'PUT',
       body: JSON.stringify({ status }),
     })
+  },
+  setPersonZone(kind, id, zoneId) {
+    return request(`/api/admin/people/${kind}/${encodeURIComponent(id)}/zone`, {
+      method: 'PUT',
+      body: JSON.stringify({ zoneId }),
+    })
+  },
+  /** KYC documents need the admin token, so they are fetched as a blob URL. */
+  async getKycFileUrl(name) {
+    const response = await fetch(`${API_BASE}/api/admin/kyc-files/${encodeURIComponent(name)}`, {
+      headers: { Authorization: `Bearer ${adminSession.get()}` },
+    })
+    if (!response.ok) throw new Error('Document not found')
+    return URL.createObjectURL(await response.blob())
   },
   reviewSubmission(id, action) {
     return request(`/api/admin/submissions/${encodeURIComponent(id)}/review`, {
@@ -81,9 +135,10 @@ export const adminApi = {
       body: JSON.stringify({ enabled }),
     })
   },
-  getArticles({ category = 'all', q = '' } = {}) {
+  getArticles({ category = 'all', q = '', zoneId = 'all' } = {}) {
     const params = new URLSearchParams()
     if (category && category !== 'all') params.set('category', category)
+    if (zoneId && zoneId !== 'all') params.set('zoneId', zoneId)
     if (q) params.set('q', q)
     const qs = params.toString()
     return request(`/api/admin/articles${qs ? `?${qs}` : ''}`)

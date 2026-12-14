@@ -11,6 +11,8 @@ const {
 } = require("./adminController");
 
 const newsroom = require("./newsroomController");
+const zones = require("./zoneController");
+const people = require("./peopleController");
 
 const { login, requireAdmin } = require("./adminAuth");
 
@@ -20,7 +22,21 @@ router.post("/login", login);
 router.use(requireAdmin); // every route below needs an admin token
 
 router.get("/newsroom", newsroom.getNewsroom);
-router.put("/reporters/:id/status", newsroom.setReporterStatus);
+
+router.get("/zones", zones.listZones);
+router.post("/zones", zones.createZone);
+router.get("/zones/:id", zones.getZone);
+router.put("/zones/:id", zones.updateZone);
+router.put("/zones/:id/active", zones.setZoneActive);
+router.delete("/zones/:id", zones.deleteZone);
+
+router.get("/users", people.listUsers);
+router.get("/people/:kind/:id", people.getPerson);
+router.put("/people/:kind/:id/kyc", people.reviewKyc);
+router.put("/people/:kind/:id/status", people.setStatus);
+router.put("/people/:kind/:id/zone", people.setZone);
+router.get("/kyc-files/:name", people.getKycFile);
+
 router.put("/submissions/:id/review", newsroom.reviewSubmission);
 router.post("/payments", newsroom.addPayment);
 router.put("/payments/:id/paid", newsroom.markPaymentPaid);

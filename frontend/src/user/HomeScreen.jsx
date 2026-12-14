@@ -8,6 +8,8 @@ import { LANGUAGES, getSavedLanguage } from './config/languages'
 import { DISTRICTS, STATES, getSavedLocation, saveLocation } from './config/regions'
 import NewsImage from './components/NewsImage'
 import { newsApi } from './services/newsApi'
+import { userAuthApi, userSession } from './services/userAuth'
+import { savedZone, zoneApi } from './services/zoneApi'
 import { formatRelativeTime } from './utils/formatters'
 import './HomeScreen.css'
 
@@ -26,6 +28,8 @@ function HomeScreen() {
   const [selectedDistrict, setSelectedDistrict] = useState(() => getSavedLocation().district)
   const [detectingLoc, setDetectingLoc] = useState(false)
   const [locNotice, setLocNotice] = useState('')
+  // Admin-drawn zone the user's location falls in: its news is shown first.
+  const [zone, setZone] = useState(savedZone.get)
 
   // Chosen on the language screen; the header button opens it again.
   const [activeLanguage] = useState(getSavedLanguage)
@@ -72,6 +76,7 @@ function HomeScreen() {
           state: selectedState !== 'all' ? selectedState : '',
           district: selectedDistrict !== 'all' ? selectedDistrict : '',
           language: activeLanguage,
+          zoneId: zone?.id || '',
         })
         setHomeData(data)
         setFeaturedIndex(0)
@@ -82,7 +87,7 @@ function HomeScreen() {
         setRefreshing(false)
       }
     },
-    [activeCategory, activeFilter, selectedState, selectedDistrict, activeLanguage]
+    [activeCategory, activeFilter, selectedState, selectedDistrict, activeLanguage, zone]
   )
 
   useEffect(() => {
@@ -146,14 +151,28 @@ function HomeScreen() {
     setPullDistance(0)
   }
 
+  const detectZoneAt = useCallback(async (lat, lng) => {
+    if (lat == null || lng == null) return
+    try {
+      const res = await zoneApi.detect(lat, lng)
+      const detected = res.zone ? { id: res.zone.id, name: res.zone.name } : null
+      savedZone.set(detected)
+      setZone(detected)
+      if (detected && userSession.isLoggedIn()) userAuthApi.setZone(detected.id).catch(() => {})
+    } catch {
+      // Keep the last known zone if detection fails
+    }
+  }, [])
+
   const applyDetectedGeo = useCallback((geo) => {
     if (!geo) return
+    detectZoneAt(geo.latitude, geo.longitude)
     if (geo.state) setSelectedState(geo.state)
     if (geo.city) setSelectedDistrict(geo.city)
     if (geo.city || geo.state) {
       setLocNotice(`Showing news near ${[geo.city, geo.state].filter(Boolean).join(', ')}`)
     }
-  }, [])
+  }, [detectZoneAt])
 
   const detectLocationWithFallback = useCallback(async ({ silent = false } = {}) => {
     if (!silent) {
@@ -374,6 +393,7 @@ function HomeScreen() {
             </button>
           </div>
           {locNotice && <p className="location-notice">{locNotice}</p>}
+          {zone && <p className="location-notice">📍 Your zone: <strong>{zone.name}</strong> (zone news shown first)</p>}
         </div>
       )}
 

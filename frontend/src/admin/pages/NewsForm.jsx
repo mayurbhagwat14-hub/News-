@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { adminApi } from '../adminApi'
 
 const IMAGE_PRESETS = [
@@ -34,12 +34,15 @@ const EMPTY_FORM = {
   videoUrl: '',
   contentType: 'article',
   district: '',
+  // 'auto' = the zone the map point (latitude / longitude) falls in; '' = no zone.
+  zoneId: 'auto',
 }
 
 function NewsForm() {
   const { id: editingId } = useParams()
   const navigate = useNavigate()
   const [form, setForm] = useState(EMPTY_FORM)
+  const zones = (useOutletContext()?.newsroom?.zones || []).filter((z) => z.isActive)
   const [languages, setLanguages] = useState([])
   const [placeQuery, setPlaceQuery] = useState('')
   const [placeResults, setPlaceResults] = useState([])
@@ -284,6 +287,16 @@ function NewsForm() {
                       <option key={l.code} value={l.code}>
                         {l.name} ({l.nativeName})
                       </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  <span>Zone</span>
+                  <select value={form.zoneId} onChange={(e) => setForm({ ...form, zoneId: e.target.value })}>
+                    <option value="auto">Auto (from map location)</option>
+                    <option value="">No zone (all users)</option>
+                    {zones.map((z) => (
+                      <option key={z.id} value={z.id}>{z.name}</option>
                     ))}
                   </select>
                 </label>

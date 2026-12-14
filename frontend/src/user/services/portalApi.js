@@ -8,12 +8,14 @@ export const reporterSession = {
 }
 
 async function request(path, { body, auth, ...options } = {}) {
-  const headers = { 'Content-Type': 'application/json' }
+  // FormData (KYC documents) is sent as multipart; the browser sets its own Content-Type.
+  const isForm = body instanceof FormData
+  const headers = isForm ? {} : { 'Content-Type': 'application/json' }
   if (auth) headers.Authorization = `Bearer ${reporterSession.get()}`
   const response = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers,
-    body: body ? JSON.stringify(body) : undefined,
+    body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
   })
   const data = await response.json().catch(() => ({}))
   if (!response.ok) {
@@ -29,6 +31,7 @@ export const portalApi = {
   login: (body) => request('/api/reporter/login', { method: 'POST', body }),
   getDashboard: () => request('/api/reporter/dashboard', { auth: true }),
   submitNews: (body) => request('/api/reporter/news', { method: 'POST', body, auth: true }),
+  resubmitKyc: (body) => request('/api/reporter/kyc', { method: 'POST', body, auth: true }),
   getEpapers: () => request('/api/user/epapers'),
   sendContact: (body) => request('/api/user/contact', { method: 'POST', body }),
   like: (id, liked) =>

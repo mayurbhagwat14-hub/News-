@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { adminApi } from '../adminApi'
 import { useNewsroomAction } from './useNewsroomAction'
 
@@ -5,8 +6,15 @@ function Approvals() {
   const { newsroom, error, run } = useNewsroomAction()
   if (!newsroom) return <p className="admin-muted">Loading...</p>
 
-  const { reporters, submissions } = newsroom
-  const reporterName = (id) => reporters.find((r) => r.id === id)?.name || id
+  const { reporters, users = [], zones = [], submissions } = newsroom
+  const zoneName = (id) => zones.find((z) => z.id === id)?.name
+  /** Who sent it: a reporter or a user (citizen news), with a link to their details. */
+  const sender = (s) => {
+    const isUser = s.source === 'user'
+    const id = isUser ? s.userId : s.reporterId
+    const person = (isUser ? users : reporters).find((p) => p.id === id)
+    return { isUser, id, name: person?.name || id, kind: isUser ? 'users' : 'reporters' }
+  }
   const pending = submissions.filter((s) => s.status === 'pending')
   const reviewed = submissions.filter((s) => s.status !== 'pending')
 
@@ -21,8 +29,17 @@ function Approvals() {
           <div key={s.id} className="newsroom-row is-stacked">
             <strong>{s.title}</strong>
             <span className="admin-muted">
-              {reporterName(s.reporterId)} ({s.reporterId}) • {s.contentType} • {s.filterCategory} •{' '}
-              {[s.district, s.state].filter(Boolean).join(', ')}
+              {(() => {
+                const by = sender(s)
+                return (
+                  <>
+                    <span className={`adm-pill ${by.isUser ? 'is-zone' : ''}`}>{by.isUser ? 'User' : 'Reporter'}</span>{' '}
+                    <Link to={`/admin/${by.kind}/${by.id}`}>{by.name}</Link>
+                  </>
+                )
+              })()}{' '}
+              • {s.contentType} • {s.filterCategory} • {[s.district, s.state].filter(Boolean).join(', ')}
+              {zoneName(s.zoneId) && <> • Zone: <strong>{zoneName(s.zoneId)}</strong></>}
             </span>
             <p>{s.description}</p>
             {s.imageUrl && <a href={s.imageUrl} target="_blank" rel="noreferrer">View photo</a>}
@@ -44,7 +61,7 @@ function Approvals() {
           <h2>Already Reviewed</h2>
           {reviewed.map((s) => (
             <div key={s.id} className="newsroom-row">
-              <span>{s.title} • {reporterName(s.reporterId)}</span>
+              <span>{s.title} • {sender(s).name}{sender(s).isUser && ' (user)'}</span>
               <span className={`adm-pill is-${s.status}`}>{s.status}</span>
             </div>
           ))}

@@ -10,6 +10,18 @@ export const ADMIN_MENU = [
     ],
   },
   {
+    section: 'Zone Management',
+    items: [
+      { label: 'Zone Setup', path: '/admin/zones', icon: 'pin' },
+      { label: 'Add Zone', path: '/admin/zones/new', icon: 'add' },
+      { label: 'All Zones Map', path: '/admin/zones/map', icon: 'map' },
+    ],
+  },
+  {
+    section: 'User Management',
+    items: [{ label: 'Users', path: '/admin/users', icon: 'user', badge: 'users' }],
+  },
+  {
     section: 'Reporter Management',
     items: [
       { label: 'News Approvals', path: '/admin/approvals', icon: 'check', badge: 'approvals' },

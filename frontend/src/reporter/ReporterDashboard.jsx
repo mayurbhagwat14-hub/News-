@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { portalApi } from '../services/portalApi'
-import SendNewsForm from './SendNewsForm'
+import { portalApi } from '../user/services/portalApi'
+import KycStatusCard from '../shared/kyc/KycStatusCard'
+import KycWizard from '../shared/kyc/KycWizard'
+import SendNewsForm from '../shared/SendNewsForm'
 
 const TABS = [
   { id: 'send', label: 'Send News' },
@@ -45,7 +47,22 @@ function ReporterDashboard({ onSessionExpired }) {
           ID: <strong>{reporter.id}</strong>{' '}
           <span className={`portal-status is-${reporter.status}`}>{reporter.status}</span>
         </p>
+        <p>Zone: <strong>{reporter.zoneName || 'Not set'}</strong></p>
       </div>
+
+      <KycStatusCard status={reporter.kycStatus} note={reporter.kycNote} summary={reporter.kycSummary} />
+      {['rejected', 'not_submitted'].includes(reporter.kycStatus) && (
+        <div className="portal-card">
+          <KycWizard
+            initial={{ fullName: reporter.name, zoneId: reporter.zoneId || '' }}
+            submitLabel={reporter.kycStatus === 'rejected' ? 'Send KYC again' : 'Submit KYC'}
+            onSubmit={async (formData) => {
+              await portalApi.resubmitKyc(formData)
+              load()
+            }}
+          />
+        </div>
+      )}
 
       <div className="portal-stats">
         <div><strong>{totals.news}</strong><span>News sent</span></div>
@@ -71,7 +88,9 @@ function ReporterDashboard({ onSessionExpired }) {
             <p>
               {reporter.status === 'blocked'
                 ? 'Your Reporter ID is blocked. Contact the admin.'
-                : 'Waiting for admin approval. You can send news once approved.'}
+                : reporter.kycStatus === 'verified'
+                  ? 'KYC verified. Waiting for admin to approve your Reporter ID.'
+                  : 'Admin is checking your KYC. You can send news once your Reporter ID is approved.'}
             </p>
             <button type="button" className="portal-btn is-outline" onClick={load}>Check again</button>
           </div>

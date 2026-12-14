@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import { resolveMediaUrl } from '../../user/services/newsApi'
 import { adminApi } from '../adminApi'
 
@@ -14,15 +14,18 @@ function NewsList() {
   const [articles, setArticles] = useState(null)
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('all')
+  const [zoneId, setZoneId] = useState('all')
   const [error, setError] = useState('')
+  const zones = useOutletContext()?.newsroom?.zones || []
+  const zoneName = (id) => zones.find((z) => z.id === id)?.name
 
   const load = useCallback(
     () =>
       adminApi
-        .getArticles({ category, q: query })
+        .getArticles({ category, q: query, zoneId })
         .then((res) => setArticles(res.articles || []))
         .catch((err) => setError(err.message)),
-    [category, query]
+    [category, query, zoneId]
   )
 
   useEffect(() => {
@@ -63,6 +66,13 @@ function NewsList() {
             <option value="tech-auto">Tech &amp; Auto</option>
             <option value="opinion">Opinion</option>
           </select>
+          <select value={zoneId} onChange={(e) => setZoneId(e.target.value)} aria-label="Zone">
+            <option value="all">All Zones</option>
+            <option value="none">No zone</option>
+            {zones.map((z) => (
+              <option key={z.id} value={z.id}>{z.name}</option>
+            ))}
+          </select>
         </div>
 
         {!articles ? (
@@ -90,6 +100,7 @@ function NewsList() {
                       <strong>{art.title}</strong>
                       <p className="admin-art-meta">
                         {(art.language || 'en').toUpperCase()} • {[art.city, art.state].filter(Boolean).join(', ')}
+                        {art.zoneId && zoneName(art.zoneId) && <> • Zone: {zoneName(art.zoneId)}</>}
                       </p>
                     </td>
                     <td>{art.categoryLabel}</td>

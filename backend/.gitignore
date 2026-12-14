@@ -26,3 +26,6 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 *.sw?
+
+# Uploaded KYC documents (private: Aadhaar, PAN, bank)
+uploads/

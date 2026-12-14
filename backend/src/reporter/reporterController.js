@@ -1,7 +1,10 @@
 const crypto = require("crypto");
 const store = require("../shared/store");
 const dataService = require("../shared/dataService");
-const { text, isSafeUrl } = require("../shared/validate");
+const { text } = require("../shared/validate");
+const { createSubmission } = require("../shared/submission");
+const { readKyc, discardUploads, maskedKyc } = require("../shared/kyc");
+const { findActiveZone } = require("../shared/zoneGeo");
 
 const sha256 = (value) => crypto.createHash("sha256").update(value).digest("hex");
 
@@ -16,22 +19,34 @@ function checkPassword(password, stored) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-const publicReporter = ({ passwordHash, sessionHash, _id, ...rest }) => rest;
+/** Reporter as shown to the reporter and in admin lists: KYC numbers masked, no files. */
+const publicReporter = ({ passwordHash, sessionHash, _id, kyc, ...rest }) => ({
+  ...rest,
+  kycStatus: rest.kycStatus || "not_submitted",
+  kycSummary: maskedKyc(kyc),
+});
 
+/** Sign up = account + zone + full KYC (multipart, documents via kycUpload). */
 async function register(req, res) {
   const body = req.body || {};
   const name = text(body.name, 80);
   const phone = text(body.phone, 15).replace(/\D/g, "");
   const password = String(body.password ?? "");
+  const fail = (status, error) => {
+    discardUploads(req);
+    return res.status(status).json({ error });
+  };
 
-  if (!name) return res.status(400).json({ error: "Name is required" });
-  if (phone.length < 10) return res.status(400).json({ error: "Enter a valid mobile number" });
-  if (password.length < 6) {
-    return res.status(400).json({ error: "Password must be at least 6 characters" });
-  }
+  if (!name) return fail(400, "Name is required");
+  if (phone.length !== 10) return fail(400, "Enter a valid 10-digit mobile number");
+  if (password.length < 6) return fail(400, "Password must be at least 6 characters");
+  const zone = await findActiveZone(body.zoneId);
+  if (!zone) return fail(400, "Select your working zone");
   if (await store.findOne("reporters", { phone })) {
-    return res.status(409).json({ error: "This mobile number is already registered" });
+    return fail(409, "This mobile number is already registered");
   }
+  const { kyc, error } = readKyc(req, { fallbackName: name });
+  if (error) return res.status(400).json({ error });
 
   let id;
   do {
@@ -42,11 +57,14 @@ async function register(req, res) {
     id,
     name,
     phone,
-    email: text(body.email, 120),
-    state: text(body.state, 60),
-    district: text(body.district, 60),
+    email: kyc.personal.email,
+    state: text(body.state, 60) || kyc.personal.state,
+    district: text(body.district, 60) || kyc.personal.city,
+    zoneId: zone.id,
     passwordHash: hashPassword(password),
     status: "pending",
+    kyc,
+    kycStatus: "pending",
   });
   res.status(201).json({ reporter: publicReporter(reporter) });
 }
@@ -75,10 +93,11 @@ async function requireReporter(req, res, next) {
 }
 
 async function getDashboard(req, res) {
-  const [submissions, payments, state] = await Promise.all([
+  const [submissions, payments, state, zone] = await Promise.all([
     store.list("submissions", { reporterId: req.reporter.id }),
     store.list("payments", { reporterId: req.reporter.id }),
     dataService.getAllState(),
+    store.findOne("zones", { id: req.reporter.zoneId || "" }),
   ]);
   const articles = new Map(state.articles.map((a) => [a.id, a]));
   const news = submissions.map((s) => ({
@@ -89,7 +108,7 @@ async function getDashboard(req, res) {
   const sum = (items, key) => items.reduce((total, item) => total + (item[key] || 0), 0);
 
   res.json({
-    reporter: publicReporter(req.reporter),
+    reporter: { ...publicReporter(req.reporter), zoneName: zone?.name || "" },
     news,
     payments,
     totals: {
@@ -106,41 +125,33 @@ async function submitNews(req, res) {
   if (req.reporter.status !== "approved") {
     return res.status(403).json({ error: "Your Reporter ID is not approved by admin yet" });
   }
-  const body = req.body || {};
-  const title = text(body.title, 200);
-  const description = text(body.description, 10000);
-  const imageUrl = text(body.imageUrl, 1000);
-  const videoUrl = text(body.videoUrl, 1000);
-  const contentType = ["article", "video", "story"].includes(body.contentType)
-    ? body.contentType
-    : "article";
-
-  if (!title || !description) {
-    return res.status(400).json({ error: "Headline and news details are required" });
-  }
-  if ([imageUrl, videoUrl].some((url) => url && !isSafeUrl(url))) {
-    return res.status(400).json({ error: "Photo and video links must start with http:// or https://" });
-  }
-  if (contentType === "video" && !videoUrl) {
-    return res.status(400).json({ error: "Video news needs a video link" });
-  }
-
-  const submission = await store.insert("submissions", {
+  const { submission, error } = await createSubmission(req.body, {
+    source: "reporter",
     reporterId: req.reporter.id,
-    title,
-    description,
-    contentType,
-    filterCategory: text(body.filterCategory, 30) || "state",
-    language: text(body.language, 5) || "en",
-    state: text(body.state, 60) || req.reporter.state,
-    district: text(body.district, 60) || req.reporter.district,
-    imageUrl,
-    videoUrl,
-    status: "pending",
-    adminNote: "",
-    articleId: "",
+    zoneId: req.reporter.zoneId,
+    state: req.reporter.state,
+    district: req.reporter.district,
   });
+  if (error) return res.status(400).json({ error });
   res.status(201).json({ submission });
 }
 
-module.exports = { register, login, requireReporter, getDashboard, submitNews, publicReporter };
+/** POST /kyc (multipart): KYC for older reporters without one, or again after a rejection. */
+async function resubmitKyc(req, res) {
+  if (["pending", "verified"].includes(req.reporter.kycStatus)) {
+    discardUploads(req);
+    return res.status(409).json({ error: "Your KYC is already submitted" });
+  }
+  const zone = await findActiveZone(req.body?.zoneId);
+  const { kyc, error } = readKyc(req, { fallbackName: req.reporter.name });
+  if (error) return res.status(400).json({ error });
+  const reporter = await store.update("reporters", req.reporter.id, {
+    kyc,
+    kycStatus: "pending",
+    kycNote: "",
+    zoneId: zone?.id || req.reporter.zoneId,
+  });
+  res.json({ reporter: publicReporter(reporter) });
+}
+
+module.exports = { resubmitKyc, register, login, requireReporter, getDashboard, submitNews, publicReporter };

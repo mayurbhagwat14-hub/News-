@@ -29,6 +29,8 @@ const articleSchema = new mongoose.Schema(
     contentType: { type: String, default: "article", index: true },
     district: { type: String, default: "", index: true },
     reporterId: { type: String, default: "", index: true },
+    userId: { type: String, default: "" },
+    zoneId: { type: String, default: "", index: true },
   },
   { timestamps: true }
 );

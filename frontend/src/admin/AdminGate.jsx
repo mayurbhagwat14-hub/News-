@@ -123,7 +123,7 @@ function AdminGate({ children }) {
           </button>
 
           <p className="alog-reporter">
-            Are you a reporter? <Link to="/user/reporter">Reporter Login</Link>
+            Are you a reporter? <Link to="/reporter">Reporter Login</Link>
           </p>
         </form>
 

@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import RegionFields from '../components/RegionFields'
-import { LANGUAGES, getSavedLanguage } from '../config/languages'
-import { portalApi } from '../services/portalApi'
+import RegionFields from '../user/components/RegionFields'
+import { LANGUAGES, getSavedLanguage } from '../user/config/languages'
+import { portalApi } from '../user/services/portalApi'
 
 const CATEGORIES = [
   ['state', 'State'], ['national', 'National'], ['world', 'International'],
@@ -10,7 +10,8 @@ const CATEGORIES = [
   ['technology', 'Technology'], ['entertainment', 'Entertainment'],
 ]
 
-function SendNewsForm({ reporter, onSent }) {
+/** News form shared by reporters and users. `onSubmit` defaults to the reporter API. */
+function SendNewsForm({ reporter, onSent, onSubmit = portalApi.submitNews }) {
   const empty = () => ({
     title: '',
     description: '',
@@ -32,7 +33,7 @@ function SendNewsForm({ reporter, onSent }) {
     setBusy(true)
     setNotice(null)
     try {
-      await portalApi.submitNews(form)
+      await onSubmit(form)
       setForm(empty())
       setNotice({ text: 'News sent to admin for approval.' })
       onSent()

@@ -9,6 +9,15 @@ import './AdminLayout.css'
 
 const COLLAPSE_KEY = 'news.adminSidebarCollapsed'
 
+// Titles for pages that are not in the sidebar.
+const DETAIL_TITLES = [
+  [/^\/admin\/news\/[^/]+\/edit$/, 'Edit News'],
+  [/^\/admin\/zones\/[^/]+\/edit$/, 'Edit Zone'],
+  [/^\/admin\/zones\/[^/]+$/, 'Zone Details'],
+  [/^\/admin\/users\/[^/]+$/, 'User Details'],
+  [/^\/admin\/reporters\/[^/]+$/, 'Reporter Details'],
+]
+
 /** Sidebar + top bar shell around every admin page. */
 function AdminLayout() {
   const { pathname } = useLocation()
@@ -48,9 +57,11 @@ function AdminLayout() {
 
   const badges = {
     approvals: newsroom?.submissions.filter((s) => s.status === 'pending').length || 0,
-    reporters: newsroom?.reporters.filter((r) => r.status === 'pending').length || 0,
+    reporters:
+      newsroom?.reporters.filter((r) => r.status === 'pending' || r.kycStatus === 'pending').length || 0,
+    users: newsroom?.users?.filter((u) => u.kycStatus === 'pending').length || 0,
   }
-  const pendingTotal = badges.approvals + badges.reporters
+  const pendingTotal = badges.approvals + badges.reporters + badges.users
 
   const search = query.trim().toLowerCase()
   const menu = ADMIN_MENU.map((group) => ({
@@ -60,7 +71,8 @@ function AdminLayout() {
 
   const title =
     ADMIN_MENU.flatMap((g) => g.items).find((item) => item.path === pathname)?.label ||
-    'Edit News'
+    DETAIL_TITLES.find(([pattern]) => pattern.test(pathname))?.[1] ||
+    'Admin'
 
   return (
     <div className={`adm ${collapsed ? 'is-collapsed' : ''}`}>
@@ -117,7 +129,7 @@ function AdminLayout() {
             <Icon name="external" size={15} /> <span>View App</span>
           </Link>
           <Link
-            to={badges.approvals ? '/admin/approvals' : '/admin/reporters'}
+            to={badges.approvals ? '/admin/approvals' : badges.reporters ? '/admin/reporters' : '/admin/users'}
             className="adm-round"
             aria-label={`${pendingTotal} items waiting for approval`}
           >

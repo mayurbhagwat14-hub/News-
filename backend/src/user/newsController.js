@@ -114,7 +114,7 @@ async function getHomeFeed(req, res, next) {
     const enabledLangs = new Set(
       (db.languages || []).filter((l) => l.enabled).map((l) => l.code)
     );
-    const { category = "news", filter = "top-news", state, city, district, location, language } = req.query;
+    const { category = "news", filter = "top-news", state, city, district, location, language, zoneId } = req.query;
 
     let filtered = db.articles.filter(
       (a) => enabledLangs.size === 0 || enabledLangs.has(a.language || "en")
@@ -132,18 +132,27 @@ async function getHomeFeed(req, res, next) {
       filtered = filtered.filter((a) => matchesFilter(a, filter));
     }
 
-    if (state || city || district || location) {
-      if (category === "my-places" || filter === "state") {
-        filtered = applyLocationFilter(filtered, { state, city, district, location });
+    const isLocalTab = category === "my-places" || filter === "state";
+    if (zoneId || state || city || district || location) {
+      if (isLocalTab) {
+        // Local tab: news from the user's zone, plus news matching their state/district.
+        const nearby = new Set(
+          state || city || district || location
+            ? applyLocationFilter(filtered, { state, city, district, location }).map((a) => a.id)
+            : []
+        );
+        filtered = filtered.filter((a) => (zoneId && a.zoneId === zoneId) || nearby.has(a.id));
       } else {
         // Prioritize stories from the user's detected city/state while keeping broader news
         const st = String(state || "").trim().toLowerCase();
         const ct = String(city || "").trim().toLowerCase();
         filtered.sort((a, b) => {
           const aScore =
+            (zoneId && a.zoneId === zoneId ? 3 : 0) +
             (ct && String(a.city || "").toLowerCase().includes(ct) ? 2 : 0) +
             (st && String(a.state || "").toLowerCase().includes(st) ? 1 : 0);
           const bScore =
+            (zoneId && b.zoneId === zoneId ? 3 : 0) +
             (ct && String(b.city || "").toLowerCase().includes(ct) ? 2 : 0) +
             (st && String(b.state || "").toLowerCase().includes(st) ? 1 : 0);
           return bScore - aScore;

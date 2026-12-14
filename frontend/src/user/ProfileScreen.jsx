@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import BottomNav from './components/BottomNav'
 import { newsApi } from './services/newsApi'
+import { userAuthApi, userSession } from './services/userAuth'
 import './ProfileScreen.css'
 
 const PORTAL_LINKS = [
-  { path: '/user/reporter', icon: '🎤', label: 'Reporter Zone', hint: 'Reporter ID, send news, payments' },
+  { path: '/user/send-news', icon: '📝', label: 'Send News', hint: 'Report news from your area (one-time KYC)' },
+  { path: '/reporter', icon: '🎤', label: 'Reporter Zone', hint: 'Reporter ID, send news, payments' },
   { path: '/user/language', icon: '🌐', label: 'Language', hint: 'Change app language' },
   { path: '/user/location', icon: '📍', label: 'State & District', hint: 'Choose your area' },
   { path: '/user/videos', icon: '▶️', label: 'Video News', hint: 'Watch the latest videos' },
@@ -26,6 +28,25 @@ function ProfileScreen() {
     }
   })
   const [activeModal, setActiveModal] = useState(null)
+  const [user, setUser] = useState(() => userSession.user())
+
+  useEffect(() => {
+    userAuthApi
+      .me()
+      .then((res) => setUser(res.user))
+      .catch((err) => {
+        if (err.status === 401) {
+          userSession.clear()
+          navigate('/user/login', { replace: true, state: { from: '/user/profile' } })
+        }
+      })
+  }, [navigate])
+
+  const logout = () => {
+    userAuthApi.logout().catch(() => {})
+    userSession.clear()
+    navigate('/user/home', { replace: true })
+  }
 
   useEffect(() => {
     newsApi
@@ -72,6 +93,24 @@ function ProfileScreen() {
       </header>
 
       <main className="profile-body">
+        {user && (
+          <div className="profile-user">
+            <span className="profile-user-avatar" aria-hidden="true">
+              {(user.name || '?').charAt(0).toUpperCase()}
+            </span>
+            <span className="profile-row-text">
+              <strong>{user.name}</strong>
+              <small>+91 {user.phone}</small>
+              <small>
+                {user.zoneName ? `Zone: ${user.zoneName}` : 'Zone not set'} • KYC: {KYC_LABEL[user.kycStatus] || 'Not submitted'}
+              </small>
+            </span>
+            <button type="button" className="profile-logout-btn" onClick={logout}>
+              Logout
+            </button>
+          </div>
+        )}
+
         {/* Saved Articles */}
         <button
           type="button"
@@ -307,6 +346,13 @@ function ProfileScreen() {
       <BottomNav />
     </div>
   )
+}
+
+const KYC_LABEL = {
+  not_submitted: 'Not submitted',
+  pending: 'Under review',
+  verified: 'Verified',
+  rejected: 'Rejected',
 }
 
 function ChevronRight() {

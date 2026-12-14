@@ -1,4 +1,13 @@
 const dataService = require("../shared/dataService");
+const { detectZone, findActiveZone } = require("../shared/zoneGeo");
+
+/** Zone for an article: the one the admin picked, else the zone its map point falls in. */
+async function resolveArticleZone(zoneId, latitude, longitude) {
+  if (zoneId === "") return "";
+  const picked = zoneId && (await findActiveZone(zoneId));
+  if (picked) return picked.id;
+  return (await detectZone(latitude, longitude))?.id || "";
+}
 
 async function getDashboardStats(req, res, next) {
   try {
@@ -59,11 +68,15 @@ async function toggleLanguage(req, res, next) {
 async function listAdminArticles(req, res, next) {
   try {
     const db = await dataService.getAllState();
-    const { category, state, city, q } = req.query;
+    const { category, state, city, q, zoneId } = req.query;
     let items = (db.articles || []).slice();
 
     if (category && category !== "all") {
       items = items.filter((a) => a.mainCategory === category);
+    }
+
+    if (zoneId && zoneId !== "all") {
+      items = items.filter((a) => (zoneId === "none" ? !a.zoneId : a.zoneId === zoneId));
     }
 
     if (state && state !== "all") {
@@ -118,6 +131,7 @@ async function createArticle(req, res, next) {
       videoUrl = "",
       contentType = "article",
       district = "",
+      zoneId,
     } = req.body || {};
 
     if (!title || !String(title).trim()) {
@@ -158,6 +172,7 @@ async function createArticle(req, res, next) {
       videoUrl: String(videoUrl || "").trim(),
       contentType,
       district: String(district || "").trim(),
+      zoneId: await resolveArticleZone(zoneId, latitude, longitude),
       engagementCount: 0,
       likes: 0,
       views: 0,
@@ -194,6 +209,7 @@ async function updateArticle(req, res, next) {
       "videoUrl",
       "contentType",
       "district",
+      "zoneId",
     ];
 
     const updates = {};
@@ -211,6 +227,10 @@ async function updateArticle(req, res, next) {
         const nextState = updates.state ?? existing.state;
         updates.location = [nextCity, nextState].filter(Boolean).join(", ");
       }
+    }
+
+    if (updates.zoneId !== undefined) {
+      updates.zoneId = await resolveArticleZone(String(updates.zoneId), updates.latitude, updates.longitude);
     }
 
     const updated = await dataService.updateArticle(req.params.id, updates);

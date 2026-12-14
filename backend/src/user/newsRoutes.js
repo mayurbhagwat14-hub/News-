@@ -15,9 +15,24 @@ const {
   searchPlace,
 } = require("./newsController");
 
+const auth = require("./userAuthController");
+const { kycUpload } = require("../shared/kyc");
+const { listActiveZones, detectZoneForPoint } = require("./zonePublicController");
 const { getEpapers, sendContactMessage, likeArticle } = require("./portalController");
 
 const router = express.Router();
+
+router.post("/auth/send-otp", auth.sendOtp);
+router.post("/auth/verify-otp", auth.verifyOtp);
+router.get("/auth/me", auth.requireUser, auth.getMe);
+router.post("/auth/logout", auth.requireUser, auth.logout);
+router.post("/auth/zone", auth.requireUser, auth.setZone);
+router.post("/auth/kyc", auth.requireUser, kycUpload, auth.submitKyc);
+router.get("/submissions", auth.requireUser, auth.mySubmissions);
+router.post("/submissions", auth.requireUser, auth.submitNews);
+
+router.get("/zones", listActiveZones);
+router.get("/zones/detect", detectZoneForPoint);
 
 router.get("/epapers", getEpapers);
 router.post("/contact", sendContactMessage);

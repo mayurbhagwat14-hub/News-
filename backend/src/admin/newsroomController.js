@@ -75,7 +75,7 @@ async function reviewSubmission(req, res) {
     locality: sub.locality || "",
     pincode: sub.pincode || "",
     eventAt,
-    source: sub.sourceName ? `${sub.source || ""}: ${sub.sourceName}` : sub.source || "",
+    source: sub.sourceName ? `${sub.newsSource || ""}: ${sub.sourceName}` : sub.newsSource || "",
     imageCaption: sub.imageCaption || "",
     isFeatured: false,
     isBreaking: sub.priority === "breaking",

@@ -52,7 +52,8 @@ async function createSubmission(body = {}, owner) {
     pincode,
     eventDate,
     eventTime,
-    source: SOURCES.includes(body.source) ? body.source : "eyewitness",
+    // Where the news came from; `source` above says who sent it (user | reporter).
+    newsSource: SOURCES.includes(body.source) ? body.source : "eyewitness",
     sourceName: text(body.sourceName, 100),
     imageCaption: text(body.imageCaption, 200),
     declared: true,

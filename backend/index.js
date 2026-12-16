@@ -9,11 +9,26 @@ const reporterRoutes = require("./src/reporter/reporterRoutes");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
+// FRONTEND_URL may list several origins, comma-separated.
+const ALLOWED_ORIGINS = (process.env.FRONTEND_URL || "http://localhost:5173")
+  .split(",")
+  .map((o) => o.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+// In development also allow the app from localhost, 127.0.0.1 or a LAN IP on any port
+// (Vite moving to 5174, testing from a phone on the same Wi-Fi).
+const DEV_ORIGIN =
+  /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/;
+const isDev = process.env.NODE_ENV !== "production";
 
 app.use(
   cors({
-    origin: FRONTEND_URL,
+    origin(origin, done) {
+      // No Origin header: same-origin requests, curl, mobile apps.
+      if (!origin || ALLOWED_ORIGINS.includes(origin) || (isDev && DEV_ORIGIN.test(origin))) {
+        return done(null, true);
+      }
+      done(null, false);
+    },
     credentials: true,
   })
 );
@@ -57,7 +72,7 @@ async function startServer() {
   await connectDatabase();
   const server = app.listen(PORT, () => {
     console.log(
-      `Server listening on http://localhost:${PORT} (CORS: ${FRONTEND_URL}, DB: ${
+      `Server listening on http://localhost:${PORT} (CORS: ${ALLOWED_ORIGINS.join(", ")}${isDev ? " + local/LAN" : ""}, DB: ${
         isMongoReady() ? "MongoDB" : "Local JSON fallback"
       })`
     );

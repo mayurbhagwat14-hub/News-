@@ -8,6 +8,7 @@
     "dev": "node --watch-path=src --watch-path=index.js index.js",
     "seed": "node src/config/seed.js",
     "seed:zones": "node src/config/seedZones.js",
+    "seed:india": "node src/config/seedIndiaNews.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],

@@ -355,7 +355,7 @@ function Approvals() {
                 <div><dt>Location</dt><dd>{[viewing.locality, viewing.place, viewing.district, viewing.state].filter(Boolean).join(', ') || '—'}</dd></div>
                 {viewing.pincode && <div><dt>Pincode</dt><dd>{viewing.pincode}</dd></div>}
                 {viewing.eventDate && <div><dt>Happened on</dt><dd>{viewing.eventDate}{viewing.eventTime && ` at ${viewing.eventTime}`}</dd></div>}
-                {viewing.source && <div><dt>Source</dt><dd>{viewing.source}{viewing.sourceName && ` — ${viewing.sourceName}`}</dd></div>}
+                {viewing.newsSource && <div><dt>Source</dt><dd>{viewing.newsSource}{viewing.sourceName && ` — ${viewing.sourceName}`}</dd></div>}
                 {viewing.tags?.length > 0 && <div><dt>Tags</dt><dd>{viewing.tags.map((t) => `#${t}`).join(' ')}</dd></div>}
                 <div><dt>Zone</dt><dd>{viewing.zoneName || '—'}</dd></div>
                 <div><dt>Submitted</dt><dd>{formatDate(viewing.createdAt)}</dd></div>

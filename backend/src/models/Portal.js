@@ -60,7 +60,7 @@ module.exports = {
     pincode: String,
     eventDate: String,
     eventTime: String,
-    source: String,
+    newsSource: String, // eyewitness | official | police | ... (who the news came from)
     sourceName: String,
     imageCaption: String,
     declared: Boolean,

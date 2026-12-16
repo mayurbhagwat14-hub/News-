@@ -10,9 +10,14 @@ const { createSubmission } = require("../shared/submission");
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 // Until an SMS provider is connected every OTP is this fixed code (DEFAULT_OTP in .env, else 1234).
-// In production (NODE_ENV=production) a random 4-digit OTP is used instead.
+// USE_DEFAULT_OTP=true keeps the fixed code even in production (testing a deployed app);
+// USE_DEFAULT_OTP=false gives a random OTP, which is only printed in the server log.
+// When USE_DEFAULT_OTP is not set: fixed code outside production, random in production.
 const IS_PROD = process.env.NODE_ENV === "production";
-const DEFAULT_OTP = /^\d{4}$/.test(process.env.DEFAULT_OTP || "") ? process.env.DEFAULT_OTP : "1234";
+const USE_DEFAULT_OTP = process.env.USE_DEFAULT_OTP
+  ? process.env.USE_DEFAULT_OTP.trim().toLowerCase() === "true"
+  : !IS_PROD;
+const DEFAULT_OTP = /^\d{4}$/.test((process.env.DEFAULT_OTP || "").trim()) ? process.env.DEFAULT_OTP.trim() : "1234";
 const MAX_ATTEMPTS = 5;
 const pendingOtps = new Map(); // phone -> { otpHash, expiresAt, attempts, name, mode }
 
@@ -44,7 +49,7 @@ async function sendOtp(req, res) {
     return res.status(403).json({ error: "This account is blocked. Please contact support." });
   }
 
-  const otp = IS_PROD ? String(crypto.randomInt(1000, 10000)) : DEFAULT_OTP;
+  const otp = USE_DEFAULT_OTP ? DEFAULT_OTP : String(crypto.randomInt(1000, 10000));
   pendingOtps.set(phone, {
     otpHash: sha256(otp),
     expiresAt: Date.now() + OTP_TTL_MS,
@@ -56,7 +61,8 @@ async function sendOtp(req, res) {
 
   res.json({
     message: "OTP sent to your mobile number",
-    ...(!IS_PROD && { devOtp: otp }),
+    // Show the test code on screen only while it is the fixed one (or in development).
+    ...((USE_DEFAULT_OTP || !IS_PROD) && { devOtp: otp }),
   });
 }
 

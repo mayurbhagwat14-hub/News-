@@ -9,6 +9,11 @@ const reporterRoutes = require("./src/reporter/reporterRoutes");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+// Behind a host's HTTPS proxy (Render), trust it so req.protocol is "https"
+// and uploaded media URLs are not blocked as mixed content.
+if (process.env.TRUST_PROXY === "true" || process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
 // FRONTEND_URL may list several origins, comma-separated.
 const ALLOWED_ORIGINS = (process.env.FRONTEND_URL || "http://localhost:5173")
   .split(",")

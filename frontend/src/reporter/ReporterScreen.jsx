@@ -1,10 +1,9 @@
 import { useCallback, useState } from 'react'
-import PortalPage from '../user/components/PortalPage'
 import { reporterSession } from '../user/services/portalApi'
 import ReporterAuth from './ReporterAuth'
-import ReporterDashboard from './ReporterDashboard'
+import ReporterApp from './ReporterApp'
 
-/** Reporter panel (/reporter): full-screen login / ID creation, then the dashboard. */
+/** Reporter app (/reporter/*): full-screen login / ID creation, then the tabbed app. */
 function ReporterScreen() {
   const [loggedIn, setLoggedIn] = useState(() => Boolean(reporterSession.get()))
 
@@ -14,15 +13,7 @@ function ReporterScreen() {
   }, [])
 
   if (!loggedIn) return <ReporterAuth onLogin={() => setLoggedIn(true)} />
-
-  return (
-    <PortalPage
-      title="Reporter Zone"
-      action={<button type="button" className="retry-btn" onClick={logout}>Logout</button>}
-    >
-      <ReporterDashboard onSessionExpired={logout} />
-    </PortalPage>
-  )
+  return <ReporterApp onLogout={logout} />
 }
 
 export default ReporterScreen

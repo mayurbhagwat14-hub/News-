@@ -23,12 +23,14 @@ const TABS = [
     ),
   },
   {
-    id: 'for-you',
-    label: 'For You',
-    path: '/user/for-you',
-    icon: (active) => (
-      <svg viewBox="0 0 24 24" width="22" height="22" fill={active ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+    id: 'upload-news',
+    label: 'Upload News',
+    path: '/user/send-news',
+    icon: () => (
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 15V3" />
+        <polyline points="7 8 12 3 17 8" />
+        <path d="M20 15v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4" />
       </svg>
     ),
   },

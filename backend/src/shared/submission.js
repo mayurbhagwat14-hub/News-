@@ -1,6 +1,7 @@
 // News sent for admin approval, by a reporter or by a user (citizen news).
 const store = require("./store");
 const { text, isSafeUrl } = require("./validate");
+const { SOURCES, findCategory } = require("./categories");
 
 /**
  * Validate the news fields and save a pending submission.
@@ -19,6 +20,20 @@ async function createSubmission(body = {}, owner) {
     return { error: "Photo and video links must start with http:// or https://" };
   }
   if (contentType === "video" && !videoUrl) return { error: "Video news needs a video link" };
+  if (body.declared !== true && body.declared !== "true") {
+    return { error: "Please confirm the news is true and you have the right to share the media" };
+  }
+
+  const pincode = text(body.pincode, 6);
+  if (pincode && !/^\d{6}$/.test(pincode)) return { error: "Pincode must be 6 digits" };
+  const eventDate = text(body.eventDate, 10);
+  if (eventDate && !/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) return { error: "Invalid date" };
+  const eventTime = text(body.eventTime, 5);
+  if (eventTime && !/^\d{2}:\d{2}$/.test(eventTime)) return { error: "Invalid time" };
+  const tags = (Array.isArray(body.tags) ? body.tags : String(body.tags || "").split(","))
+    .map((t) => text(t, 30).replace(/^#/, ""))
+    .filter(Boolean)
+    .slice(0, 8);
 
   const submission = await store.insert("submissions", {
     source: owner.source,
@@ -28,7 +43,19 @@ async function createSubmission(body = {}, owner) {
     title,
     description,
     contentType,
-    filterCategory: text(body.filterCategory, 30) || "state",
+    filterCategory: findCategory(body.filterCategory) ? body.filterCategory : "state",
+    priority: body.priority === "breaking" ? "breaking" : "normal",
+    summary: text(body.summary, 300),
+    tags,
+    place: text(body.place, 80),
+    locality: text(body.locality, 120),
+    pincode,
+    eventDate,
+    eventTime,
+    source: SOURCES.includes(body.source) ? body.source : "eyewitness",
+    sourceName: text(body.sourceName, 100),
+    imageCaption: text(body.imageCaption, 200),
+    declared: true,
     language: text(body.language, 5) || "en",
     state: text(body.state, 60) || owner.state || "",
     district: text(body.district, 60) || owner.district || "",

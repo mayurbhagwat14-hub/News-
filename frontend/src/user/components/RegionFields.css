@@ -1,0 +1,63 @@
+/* District field with Google Maps suggestions */
+.place-ac { position: relative; }
+.place-ac input { width: 100%; box-sizing: border-box; }
+.place-ac-spinner {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  border: 2px solid #d7e2f3;
+  border-top-color: #0645d8;
+  border-radius: 50%;
+  animation: place-ac-spin 0.7s linear infinite;
+}
+@keyframes place-ac-spin { to { transform: rotate(360deg); } }
+.place-ac-list {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  right: 0;
+  width: max(100%, 260px);
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #d7e2f3;
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(10, 35, 90, 0.16);
+  box-sizing: border-box;
+}
+.place-ac-list li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+.place-ac-list li.is-active,
+.place-ac-list li:hover { background: #eef3ff; }
+.place-ac-list li > span { font-size: 0.85rem; margin-top: 1px; }
+.place-ac-list li div { display: flex; flex-direction: column; min-width: 0; }
+.place-ac-list strong { font-size: 0.88rem; font-weight: 600; color: #081c4b; }
+.place-ac-list small {
+  overflow: hidden;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: #5b6d8c;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.place-ac-list li.place-ac-none { cursor: default; font-size: 0.8rem; font-weight: 500; color: #5b6d8c; background: none; }
+.place-ac-list li.place-ac-brand {
+  justify-content: flex-end;
+  padding: 3px 8px 1px;
+  font-size: 0.64rem;
+  font-weight: 500;
+  color: #9aa8c2;
+  cursor: default;
+  background: none;
+}

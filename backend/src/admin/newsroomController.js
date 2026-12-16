@@ -3,6 +3,7 @@ const dataService = require("../shared/dataService");
 const { publicReporter } = require("../reporter/reporterController");
 const { publicUser } = require("../user/userAuthController");
 const { FILTER_TABS } = require("../shared/db");
+const { findCategory } = require("../shared/categories");
 const { text, isSafeUrl } = require("../shared/validate");
 
 async function getNewsroom(req, res) {
@@ -43,12 +44,15 @@ async function reviewSubmission(req, res) {
     sub.source === "user"
       ? await store.findOne("users", { id: sub.userId })
       : await store.findOne("reporters", { id: sub.reporterId });
-  const label = FILTER_TABS.find((t) => t.id === sub.filterCategory)?.label || "News";
+  const cat = findCategory(sub.filterCategory);
+  const label = cat?.label || FILTER_TABS.find((t) => t.id === sub.filterCategory)?.label || "News";
+  const city = sub.place || sub.district;
+  const eventAt = sub.eventDate ? `${sub.eventDate}${sub.eventTime ? `T${sub.eventTime}` : ""}` : "";
   const article = await dataService.createArticle({
     id: `art-${Date.now()}`,
     title: sub.title,
     description: sub.description,
-    mainCategory: "news",
+    mainCategory: cat?.section || "news",
     filterCategory: sub.filterCategory,
     categoryLabel: label,
     contentType: sub.contentType,
@@ -63,10 +67,18 @@ async function reviewSubmission(req, res) {
     language: sub.language,
     state: sub.state,
     district: sub.district,
-    city: sub.district,
-    location: [sub.district, sub.state].filter(Boolean).join(", "),
+    city,
+    location: [sub.locality, sub.place, sub.district, sub.state].filter(Boolean).join(", "),
+    summary: sub.summary || "",
+    tags: sub.tags || [],
+    place: sub.place || "",
+    locality: sub.locality || "",
+    pincode: sub.pincode || "",
+    eventAt,
+    source: sub.sourceName ? `${sub.source || ""}: ${sub.sourceName}` : sub.source || "",
+    imageCaption: sub.imageCaption || "",
     isFeatured: false,
-    isBreaking: false,
+    isBreaking: sub.priority === "breaking",
     isTopHeadline: true,
     isTrending: false,
     engagementCount: 0,

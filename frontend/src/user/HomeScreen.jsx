@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import appLogo from '../assets/splash-logo.jpg'
 import BottomNav from './components/BottomNav'
 import HomeSkeleton from './components/HomeSkeleton'
+import LocationPicker from './components/LocationPicker'
 import CategoryIcon from './components/CategoryIcon'
 import { LANGUAGES, getSavedLanguage } from './config/languages'
 import { DISTRICTS, STATES, getSavedLocation, saveLocation } from './config/regions'
@@ -28,6 +29,8 @@ function HomeScreen() {
   const [selectedDistrict, setSelectedDistrict] = useState(() => getSavedLocation().district)
   const [detectingLoc, setDetectingLoc] = useState(false)
   const [locNotice, setLocNotice] = useState('')
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const closeAfterDetect = useRef(false)
   // Admin-drawn zone the user's location falls in: its news is shown first.
   const [zone, setZone] = useState(savedZone.get)
 
@@ -117,6 +120,7 @@ function HomeScreen() {
           featured: updateList(prev.featured),
           topHeadlines: updateList(prev.topHeadlines),
           trending: updateList(prev.trending),
+          latest: updateList(prev.latest),
           breaking:
             prev.breaking?.id === articleId
               ? { ...prev.breaking, isBookmarked: res.isBookmarked }
@@ -226,6 +230,37 @@ function HomeScreen() {
     detectLocationWithFallback({ silent: false })
   }
 
+  const closePicker = useCallback(() => setPickerOpen(false), [])
+
+  /** A place chosen in the location sheet (empty city and state = all of India). */
+  const handlePickLocation = ({ city, state, lat, lng }) => {
+    setSelectedState(state || 'all')
+    setSelectedDistrict(city || 'all')
+    if (lat != null && lng != null) detectZoneAt(lat, lng)
+    setLocNotice(city || state ? `Showing news near ${[city, state].filter(Boolean).join(', ')}` : 'Showing news from all of India')
+    setPickerOpen(false)
+  }
+
+  const handlePickerGps = () => {
+    closeAfterDetect.current = true
+    detectLocationWithFallback({ silent: false })
+  }
+
+  // The "Showing news near ..." note disappears after a few seconds.
+  useEffect(() => {
+    if (!locNotice) return undefined
+    const t = setTimeout(() => setLocNotice(''), 3500)
+    return () => clearTimeout(t)
+  }, [locNotice])
+
+  // Close the sheet once a GPS detection started from it has finished.
+  useEffect(() => {
+    if (!detectingLoc && closeAfterDetect.current) {
+      closeAfterDetect.current = false
+      setPickerOpen(false)
+    }
+  }, [detectingLoc])
+
   const showLocationBar = activeCategory === 'my-places' || activeFilter === 'state'
   const knownDistricts = DISTRICTS[selectedState] || []
   // Keep a typed or GPS-detected district selectable even if it is not in the list.
@@ -234,18 +269,28 @@ function HomeScreen() {
       ? knownDistricts
       : [selectedDistrict, ...knownDistricts]
 
-  const featuredList = homeData?.featured || []
+  // Each story is shown once: a story already used higher up is skipped further down.
+  const seen = new Set()
+  const unique = (list = [], max = Infinity) => {
+    const out = list.filter((a) => a && !seen.has(a.id)).slice(0, max)
+    out.forEach((a) => seen.add(a.id))
+    return out
+  }
+  const featuredList = unique(homeData?.featured)
   const activeFeatured = featuredList[featuredIndex] || featuredList[0] || null
-  const topHeadlines = (homeData?.topHeadlines || []).slice(0, 4)
-  const trendingStories = homeData?.trending || []
+  const topHeadlines = unique(homeData?.topHeadlines, 4)
+  const trendingStories = unique(homeData?.trending)
+  const latestStories = unique(homeData?.latest)
   const breaking = homeData?.breaking || null
+  const openArticle = (id) => navigate(`/user/news/${id}`)
 
   const isEmpty =
     !loading &&
     !error &&
     featuredList.length === 0 &&
     topHeadlines.length === 0 &&
-    trendingStories.length === 0
+    trendingStories.length === 0 &&
+    latestStories.length === 0
 
   return (
     <div
@@ -259,16 +304,21 @@ function HomeScreen() {
           <div className="home-brand">
             <img src={appLogo} alt="News" className="home-brand-logo" />
             <span className="home-brand-name">{languageName}</span>
-            {selectedState !== 'all' && (
-              <button
-                type="button"
-                className="home-loc-badge"
-                onClick={() => setActiveCategory('my-places')}
-                title="Change location"
-              >
-                📍 {selectedDistrict !== 'all' ? selectedDistrict : selectedState}
-              </button>
-            )}
+            <button
+              type="button"
+              className="home-loc-badge"
+              onClick={() => setPickerOpen(true)}
+              title="Change location"
+              aria-label="Change location"
+            >
+              <span aria-hidden="true">📍</span>
+              <span className="home-loc-text">
+                {selectedState === 'all' ? 'All India' : selectedDistrict !== 'all' ? selectedDistrict : selectedState}
+              </span>
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
           </div>
 
           <div className="home-header-actions">
@@ -483,6 +533,9 @@ function HomeScreen() {
 
                   <div className="featured-bottom">
                     <h2 className="featured-headline">{activeFeatured.title}</h2>
+                    <p className="featured-meta">
+                      {activeFeatured.location && <span>📍 {activeFeatured.location}</span>}
+                    </p>
                     {featuredList.length > 1 && (
                       <div
                         className="featured-dots"
@@ -518,43 +571,9 @@ function HomeScreen() {
                   </button>
                 </div>
 
-                <div className="headlines-grid">
+                <div className="news-list">
                   {topHeadlines.map((article) => (
-                    <article
-                      key={article.id}
-                      className="headline-card"
-                      onClick={() => navigate(`/user/news/${article.id}`)}
-                    >
-                      <div className="headline-thumb-wrap">
-                        <NewsImage
-                          src={article.imageUrl}
-                          alt={article.title}
-                          className="headline-thumb"
-                        />
-                        <span className="cat-pill cat-pill-sm">{article.categoryLabel}</span>
-                      </div>
-
-                      <div className="headline-body">
-                        <h3 className="headline-title">{article.title}</h3>
-                        <div className="headline-meta">
-                          <span className="meta-left">
-                            <ClockIcon />
-                            <span>{formatRelativeTime(article.publishedAt)}</span>
-                            <span className="meta-sep">|</span>
-                            <CommentIcon />
-                            <span>{article.engagementCount ?? 0}</span>
-                          </span>
-                          <button
-                            type="button"
-                            className={`mini-bookmark ${article.isBookmarked ? 'is-saved' : ''}`}
-                            aria-label="Bookmark article"
-                            onClick={(e) => handleToggleBookmark(e, article.id)}
-                          >
-                            <BookmarkIcon filled={article.isBookmarked} size={14} />
-                          </button>
-                        </div>
-                      </div>
-                    </article>
+                    <NewsRow key={article.id} article={article} onOpen={openArticle} onBookmark={handleToggleBookmark} />
                   ))}
                 </div>
               </section>
@@ -575,7 +594,7 @@ function HomeScreen() {
                 </div>
 
                 <div className="trending-row">
-                  {trendingStories.map((article) => (
+                  {trendingStories.map((article, idx) => (
                     <article
                       key={article.id}
                       className="trending-card"
@@ -587,6 +606,7 @@ function HomeScreen() {
                           alt={article.title}
                           className="trending-thumb"
                         />
+                        <span className="trending-rank">#{idx + 1}</span>
                         <span className="cat-pill cat-pill-sm">{article.categoryLabel}</span>
                       </div>
                       <div className="trending-body">
@@ -601,12 +621,79 @@ function HomeScreen() {
                 </div>
               </section>
             )}
+
+            {/* Latest News feed */}
+            {latestStories.length > 0 && (
+              <section className="home-section">
+                <div className="section-header">
+                  <h2 className="section-title">Latest News</h2>
+                </div>
+                <div className="news-list">
+                  {latestStories.map((article) => (
+                    <NewsRow key={article.id} article={article} onOpen={openArticle} onBookmark={handleToggleBookmark} />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <p className="feed-end">You're all caught up ✨</p>
           </>
         )}
       </main>
 
+      {locNotice && !showLocationBar && (
+        <div className="home-loc-toast" role="status">📍 {locNotice}</div>
+      )}
+
+      {pickerOpen && (
+        <LocationPicker
+          open
+          current={{ state: selectedState, district: selectedDistrict }}
+          detecting={detectingLoc}
+          onClose={closePicker}
+          onPick={handlePickLocation}
+          onUseCurrent={handlePickerGps}
+        />
+      )}
+
       <BottomNav />
     </div>
+  )
+}
+
+/** Compact list row: text on the left, thumbnail on the right (like news apps). */
+function NewsRow({ article, onOpen, onBookmark }) {
+  return (
+    <article className="news-row" onClick={() => onOpen(article.id)}>
+      <div className="news-row-body">
+        <span className="news-row-cat">{article.categoryLabel}</span>
+        <h3 className="news-row-title">{article.title}</h3>
+        <div className="news-row-meta">
+          <span className="meta-left">
+            <ClockIcon />
+            <span>{formatRelativeTime(article.publishedAt)}</span>
+            {(article.city || article.state) && (
+              <>
+                <span className="meta-sep">•</span>
+                <span className="news-row-author">📍 {article.city || article.state}</span>
+              </>
+            )}
+          </span>
+          <button
+            type="button"
+            className={`mini-bookmark ${article.isBookmarked ? 'is-saved' : ''}`}
+            aria-label={article.isBookmarked ? 'Remove bookmark' : 'Save bookmark'}
+            onClick={(e) => onBookmark(e, article.id)}
+          >
+            <BookmarkIcon filled={article.isBookmarked} size={15} />
+          </button>
+        </div>
+      </div>
+      <div className="news-row-thumb">
+        <NewsImage src={article.imageUrl} alt={article.title} className="news-row-img" />
+        {article.hasVideo && <span className="news-row-play" aria-label="Video">▶</span>}
+      </div>
+    </article>
   )
 }
 
@@ -615,14 +702,6 @@ function ClockIcon() {
     <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.1">
       <circle cx="12" cy="12" r="9" />
       <polyline points="12 7 12 12 15 14" />
-    </svg>
-  )
-}
-
-function CommentIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2">
-      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
     </svg>
   )
 }

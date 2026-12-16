@@ -31,6 +31,14 @@ const articleSchema = new mongoose.Schema(
     reporterId: { type: String, default: "", index: true },
     userId: { type: String, default: "" },
     zoneId: { type: String, default: "", index: true },
+    summary: { type: String, default: "" },
+    tags: { type: [String], default: [] },
+    place: { type: String, default: "" },
+    locality: { type: String, default: "" },
+    pincode: { type: String, default: "" },
+    eventAt: { type: String, default: "" },
+    source: { type: String, default: "" },
+    imageCaption: { type: String, default: "" },
   },
   { timestamps: true }
 );

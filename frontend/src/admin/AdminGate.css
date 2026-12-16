@@ -113,7 +113,7 @@
   border: 1px solid #d7e2f3;
   border-radius: 6px;
   background: #fff;
-  color: #0645d8;
+  color: #1e3a8a;
   font-size: 0.78rem;
   font-weight: 600;
   text-decoration: none;
@@ -177,7 +177,7 @@
 }
 
 .alog-form input:focus {
-  outline: 2px solid #0645d8;
+  outline: 2px solid #1e3a8a;
   outline-offset: -1px;
 }
 
@@ -203,7 +203,7 @@
 }
 
 .alog-password button[aria-pressed='true'] {
-  color: #0645d8;
+  color: #1e3a8a;
 }
 
 .alog-form .alog-remember {
@@ -217,7 +217,7 @@
   padding: 13px;
   border: none;
   border-radius: 6px;
-  background: #0645d8;
+  background: #1e3a8a;
   color: #fff;
   font-size: 0.95rem;
   font-weight: 600;
@@ -250,4 +250,4 @@
 .alog-submit { box-shadow: none; }
 
 .alog-reporter { margin: 0; text-align: center; font-size: 0.86rem; color: #64748b; }
-.alog-reporter a { color: #0645d8; font-weight: 600; }
+.alog-reporter a { color: #1e3a8a; font-weight: 600; }

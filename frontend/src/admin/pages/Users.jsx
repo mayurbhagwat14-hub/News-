@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 import { adminApi } from '../adminApi'
 import { KYC_PILL } from './kycPill'
+import PeopleActions from './PeopleActions'
 import { usePeopleFilter } from './usePeopleFilter'
 import './people.css'
 
@@ -13,11 +14,14 @@ function Users() {
   const [error, setError] = useState('')
   const { shown, controls } = usePeopleFilter(users || [])
 
-  useEffect(() => {
+  const load = () =>
     adminApi
       .getUsers()
       .then((res) => setUsers(res.users))
       .catch((err) => setError(err.message))
+
+  useEffect(() => {
+    load()
   }, [])
 
   const zones = newsroom?.zones || []
@@ -45,6 +49,7 @@ function Users() {
                   <th>News sent</th>
                   <th>Status</th>
                   <th>Joined</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -59,6 +64,7 @@ function Users() {
                       <td>{u.newsCount}</td>
                       <td><span className={`adm-pill is-${u.status}`}>{u.status}</span></td>
                       <td>{new Date(u.createdAt).toLocaleDateString('en-IN')}</td>
+                      <td><PeopleActions kind="users" person={u} onDone={load} /></td>
                     </tr>
                   )
                 })}

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { STATES } from '../../user/config/regions'
 import { EMPTY_KYC, appendKyc, checkStep } from './kycRules'
+import { zoneApi } from '../../user/services/zoneApi'
+import AddressAutocomplete from './AddressAutocomplete'
 import ZonePicker from './ZonePicker'
 import './kyc.css'
 
@@ -34,6 +36,24 @@ function KycWizard({ leadingStep, initial, submitLabel = 'Submit KYC', onSubmit 
     value: form[key],
     onChange: (e) => setField(key, clean ? clean(e.target.value) : e.target.value),
   })
+
+  /** A Google Maps suggestion was picked: fill the address fields and the zone for that spot. */
+  const pickAddress = async ({ address, city, pincode, state, lat, lng }) => {
+    setForm((prev) => ({
+      ...prev,
+      address: address || prev.address,
+      city: city || prev.city,
+      pincode: pincode || prev.pincode,
+      state: state || prev.state,
+    }))
+    if (lat == null || lng == null) return
+    try {
+      const res = await zoneApi.detect(lat, lng)
+      if (res.zone) setForm((prev) => ({ ...prev, zoneId: res.zone.id }))
+    } catch {
+      /* zone can still be picked by hand */
+    }
+  }
 
   const problemIn = (s) => (s.check ? s.check(form) : checkStep(s.id, form))
 
@@ -96,7 +116,12 @@ function KycWizard({ leadingStep, initial, submitLabel = 'Submit KYC', onSubmit 
             </Field>
           </div>
           <Field label="Full address *">
-            <textarea rows="2" {...bind('address')} autoComplete="street-address" placeholder="House no., street, area" />
+            <AddressAutocomplete
+              value={form.address}
+              onChange={(text) => setField('address', text)}
+              onSelect={pickAddress}
+              placeholder="Search area, street or landmark"
+            />
           </Field>
           <div className="kyc-row">
             <Field label="City / District *">

@@ -1,4 +1,5 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
+import { uploadMedia } from '../../shared/uploadMedia'
 const TOKEN_KEY = 'news.reporterToken'
 
 export const reporterSession = {
@@ -31,6 +32,7 @@ export const portalApi = {
   login: (body) => request('/api/reporter/login', { method: 'POST', body }),
   getDashboard: () => request('/api/reporter/dashboard', { auth: true }),
   submitNews: (body) => request('/api/reporter/news', { method: 'POST', body, auth: true }),
+  uploadMedia: (file, onProgress) => uploadMedia('/api/reporter/uploads', reporterSession.get(), file, onProgress),
   resubmitKyc: (body) => request('/api/reporter/kyc', { method: 'POST', body, auth: true }),
   getEpapers: () => request('/api/user/epapers'),
   sendContact: (body) => request('/api/user/contact', { method: 'POST', body }),

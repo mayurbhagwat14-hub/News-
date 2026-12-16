@@ -2,9 +2,11 @@ const dataService = require("../shared/dataService");
 
 const NOMINATIM_BASE = "https://nominatim.openstreetmap.org";
 
+// Readers never get who uploaded the news (name or account ids).
 function formatArticle(article, bookmarkedSet) {
+  const { author, reporterId, userId, ...publicFields } = article;
   return {
-    ...article,
+    ...publicFields,
     isBookmarked: bookmarkedSet.has(article.id),
   };
 }
@@ -58,6 +60,14 @@ function applyLocationFilter(items, { state, city, district, location }) {
   }
 
   return result;
+}
+
+// The chosen language comes first; news in other languages still shows after it,
+// so a story uploaded in Hindi is not hidden from someone reading in English.
+function preferLanguage(items, language) {
+  if (!language || language === 'all') return items;
+  const rank = (a) => ((a.language || 'en') === language ? 0 : 1);
+  return items.slice().sort((a, b) => rank(a) - rank(b));
 }
 
 async function getCategories(req, res, next) {
@@ -120,9 +130,8 @@ async function getHomeFeed(req, res, next) {
       (a) => enabledLangs.size === 0 || enabledLangs.has(a.language || "en")
     );
 
-    if (language && language !== "all") {
-      filtered = filtered.filter((a) => (a.language || "en") === language);
-    }
+    filtered.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
+    filtered = preferLanguage(filtered, language);
 
     if (category && category !== "news" && category !== "my-places") {
       filtered = filtered.filter((a) => a.mainCategory === category);
@@ -163,27 +172,32 @@ async function getHomeFeed(req, res, next) {
       if (localOnly.length > 0) filtered = localOnly;
     }
 
-    const featured = filtered.filter((a) => a.isFeatured);
+    // Every story appears in only one section: featured, headlines, trending, then the rest as latest.
+    const used = new Set();
+    const take = (list, n) => {
+      const out = list.filter((a) => !used.has(a.id)).slice(0, n);
+      out.forEach((a) => used.add(a.id));
+      return out.map((a) => formatArticle(a, bookmarkedSet));
+    };
+    const flaggedFeatured = filtered.filter((a) => a.isFeatured);
+    const flaggedTrending = filtered.filter((a) => a.isTrending).sort((a, b) => b.views - a.views);
+    const byViews = filtered.slice().sort((a, b) => b.views - a.views);
+
     const breaking =
       filtered.find((a) => a.isBreaking) ||
       db.articles.find((a) => a.isBreaking) ||
       null;
-    const topHeadlines = filtered.filter((a) => a.isTopHeadline);
-    const trending = filtered
-      .filter((a) => a.isTrending)
-      .sort((a, b) => b.views - a.views);
+    const featured = flaggedFeatured.length > 0 ? take(flaggedFeatured, 5) : take(filtered, 1);
+    const topHeadlines = take(filtered.filter((a) => a.isTopHeadline), 4);
+    const trending = take(flaggedTrending.length > 0 ? flaggedTrending : byViews.filter((a) => a.views > 0), 6);
+    const latest = take(filtered, 20);
 
     res.json({
       breaking: breaking ? formatArticle(breaking, bookmarkedSet) : null,
-      featured: (featured.length > 0 ? featured : filtered.slice(0, 3)).map((a) =>
-        formatArticle(a, bookmarkedSet)
-      ),
-      topHeadlines: (
-        topHeadlines.length > 0 ? topHeadlines : filtered.slice(0, 4)
-      ).map((a) => formatArticle(a, bookmarkedSet)),
-      trending: (trending.length > 0 ? trending : filtered.slice(0, 4)).map((a) =>
-        formatArticle(a, bookmarkedSet)
-      ),
+      featured,
+      topHeadlines,
+      trending,
+      latest,
       total: filtered.length,
     });
   } catch (err) {
@@ -214,10 +228,6 @@ async function getNewsList(req, res, next) {
     let items = db.articles.filter(
       (a) => enabledLangs.size === 0 || enabledLangs.has(a.language || "en")
     );
-
-    if (language && language !== "all") {
-      items = items.filter((a) => (a.language || "en") === language);
-    }
 
     items.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
 
@@ -264,6 +274,8 @@ async function getNewsList(req, res, next) {
           a.location.toLowerCase().includes(query)
       );
     }
+
+    items = preferLanguage(items, language);
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const limitNum = Math.max(1, Math.min(50, parseInt(limit, 10) || 10));
@@ -417,7 +429,7 @@ async function searchPlace(req, res) {
   }
 
   try {
-    const url = `${NOMINATIM_BASE}/search?format=jsonv2&addressdetails=1&limit=6&q=${encodeURIComponent(
+    const url = `${NOMINATIM_BASE}/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=in&q=${encodeURIComponent(
       String(q).trim()
     )}`;
     const response = await fetch(url, {

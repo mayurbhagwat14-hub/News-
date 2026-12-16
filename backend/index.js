@@ -19,6 +19,8 @@ app.use(
 );
 app.use(express.json({ limit: "2mb" }));
 app.use("/images", express.static(path.join(__dirname, "public/images")));
+// Only news media is public; KYC documents in uploads/kyc stay private.
+app.use("/uploads/news", express.static(path.join(__dirname, "uploads/news"), { maxAge: "7d" }));
 
 app.get("/", (req, res) => {
   res.json({
@@ -53,12 +55,21 @@ app.use((err, req, res, next) => {
 
 async function startServer() {
   await connectDatabase();
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(
       `Server listening on http://localhost:${PORT} (CORS: ${FRONTEND_URL}, DB: ${
         isMongoReady() ? "MongoDB" : "Local JSON fallback"
       })`
     );
+  });
+
+  server.on("error", (err) => {
+    if (err.code === "EADDRINUSE") {
+      console.error(`Port ${PORT} is already in use. Stop the other server or change PORT in backend/.env.`);
+    } else {
+      console.error("Server error:", err);
+    }
+    process.exit(1);
   });
 }
 

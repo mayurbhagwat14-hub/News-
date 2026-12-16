@@ -93,15 +93,23 @@ function NewsDetailScreen() {
             ) : (
               <NewsImage src={article.imageUrl} alt={article.title} className="detail-hero" loading="eager" />
             )}
+            {article.imageCaption && <p className="detail-caption">{article.imageCaption}</p>}
             <div className="detail-meta-row">
               <span className="cat-pill">{article.categoryLabel}</span>
               <span className="detail-time">{formatRelativeTime(article.publishedAt)}</span>
             </div>
             <h2 className="detail-headline">{article.title}</h2>
             <p className="detail-byline">
-              By {article.author} • {article.location}
+              📍 {article.location}
+              {article.eventAt && <> • 🗓 {new Date(article.eventAt).toLocaleString('en-IN', { dateStyle: 'medium', ...(article.eventAt.includes('T') ? { timeStyle: 'short' } : {}) })}</>}
             </p>
+            {article.summary && <p className="detail-summary">{article.summary}</p>}
             <p className="detail-body">{article.description}</p>
+            {article.tags?.length > 0 && (
+              <div className="detail-tags">
+                {article.tags.map((t) => <span key={t}>#{t}</span>)}
+              </div>
+            )}
             <div className="detail-actions">
               <button type="button" className={`portal-btn ${liked ? '' : 'is-outline'}`} onClick={handleLike}>
                 ♥ {article.likes || 0} {liked ? 'Liked' : 'Like'}

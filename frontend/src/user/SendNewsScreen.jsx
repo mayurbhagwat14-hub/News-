@@ -69,12 +69,12 @@ function SendNewsScreen() {
       {user && !needsKyc && (
         <>
           <KycStatusCard status={user.kycStatus} summary={user.kycSummary} />
-          <div className="portal-tabs">
-            <button type="button" className={tab === 'send' ? 'is-active' : ''} onClick={() => setTab('send')}>
-              Send News
+          <div className="sn-tabs" role="tablist">
+            <button type="button" role="tab" aria-selected={tab === 'send'} className={tab === 'send' ? 'is-active' : ''} onClick={() => setTab('send')}>
+              ✍️ Send News
             </button>
-            <button type="button" className={tab === 'mine' ? 'is-active' : ''} onClick={() => setTab('mine')}>
-              My News ({submissions.length})
+            <button type="button" role="tab" aria-selected={tab === 'mine'} className={tab === 'mine' ? 'is-active' : ''} onClick={() => setTab('mine')}>
+              🗂️ My News <span className="sn-count">{submissions.length}</span>
             </button>
           </div>
 
@@ -82,20 +82,28 @@ function SendNewsScreen() {
             <SendNewsForm
               reporter={{ state: '', district: '' }}
               onSubmit={userAuthApi.submitNews}
+              onUpload={userAuthApi.uploadMedia}
               onSent={load}
             />
           )}
 
           {tab === 'mine' &&
             (submissions.length === 0 ? (
-              <div className="portal-card"><p>You have not sent any news yet.</p></div>
+              <div className="sn-empty">
+                <span aria-hidden="true">📭</span>
+                <strong>No news sent yet</strong>
+                <p>News you send will show up here with its review status.</p>
+                <button type="button" className="portal-btn" onClick={() => setTab('send')}>Send your first news</button>
+              </div>
             ) : (
               submissions.map((item) => (
-                <div key={item.id} className="portal-card">
-                  <span className={`portal-status is-${item.status}`}>{item.status}</span>
+                <div key={item.id} className="sn-item">
+                  <div className="sn-item-top">
+                    <span className={`sn-pill is-${item.status}`}>{item.status}</span>
+                    <time>{formatDate(item.createdAt)}</time>
+                  </div>
                   <h2>{item.title}</h2>
-                  <p>{formatDate(item.createdAt)}</p>
-                  {item.adminNote && <p>Admin note: {item.adminNote}</p>}
+                  {item.adminNote && <p className="sn-item-note">💬 Admin: {item.adminNote}</p>}
                 </div>
               ))
             ))}

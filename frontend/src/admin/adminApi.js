@@ -105,10 +105,10 @@ export const adminApi = {
     if (!response.ok) throw new Error('Document not found')
     return URL.createObjectURL(await response.blob())
   },
-  reviewSubmission(id, action) {
+  reviewSubmission(id, action, note = '') {
     return request(`/api/admin/submissions/${encodeURIComponent(id)}/review`, {
       method: 'PUT',
-      body: JSON.stringify({ action }),
+      body: JSON.stringify({ action, note }),
     })
   },
   addPayment(payload) {

@@ -1,4 +1,5 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
+import { uploadMedia } from '../../shared/uploadMedia'
 const TOKEN_KEY = 'news.userToken'
 const USER_KEY = 'news.user'
 
@@ -49,4 +50,5 @@ export const userAuthApi = {
   submitKyc: (formData) => request('/auth/kyc', { method: 'POST', body: formData, auth: true }),
   submitNews: (body) => request('/submissions', { method: 'POST', body, auth: true }),
   mySubmissions: () => request('/submissions', { auth: true }),
+  uploadMedia: (file, onProgress) => uploadMedia('/api/user/uploads', userSession.token(), file, onProgress),
 }

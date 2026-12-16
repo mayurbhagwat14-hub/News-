@@ -220,7 +220,7 @@ function ShortsScreen() {
                   </h2>
                   <p className="short-desc">{item.description}</p>
                   <span className="short-meta">
-                    {item.author} • {formatRelativeTime(item.publishedAt)}
+                    {item.location ? `📍 ${item.location} • ` : ''}{formatRelativeTime(item.publishedAt)}
                   </span>
                 </div>
               </section>

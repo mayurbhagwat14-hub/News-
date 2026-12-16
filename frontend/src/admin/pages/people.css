@@ -95,3 +95,79 @@
 .people-filters input { flex: 1; min-width: 200px; }
 .adm-table tr.is-clickable { cursor: pointer; }
 .adm-table tr.is-clickable:hover td { background: #f8fafc; }
+
+/* Row actions: View / Approve / Reject / Block (same idea as the DoorDish join requests) */
+.row-actions { display: flex; align-items: center; gap: 6px; }
+.row-act {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+.row-act:active { transform: scale(0.94); }
+.row-act.is-view { background: #eff6ff; color: #2563eb; }
+.row-act.is-view:hover { background: #dbeafe; }
+.row-act.is-approve { background: #ecfdf3; color: #16a34a; }
+.row-act.is-approve:hover { background: #d1fae5; }
+.row-act.is-reject { background: #fef2f2; color: #dc2626; }
+.row-act.is-reject:hover { background: #fee2e2; }
+.row-act.is-block { background: #f8fafc; color: #64748b; border-color: #e2e8f0; }
+.row-act.is-block:hover { background: #fef2f2; color: #dc2626; }
+.row-act.is-unblock { background: #fff7ed; color: #ea580c; }
+.row-act.is-unblock:hover { background: #ffedd5; }
+
+.adm-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.45);
+  cursor: default;
+  animation: adm-fade 0.15s ease-out;
+}
+.adm-dialog {
+  width: 100%;
+  max-width: 420px;
+  padding: 22px;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.25);
+  text-align: left;
+  animation: adm-pop 0.15s ease-out;
+}
+.adm-dialog h3 { margin: 0 0 8px; font-size: 1.05rem; color: #0f172a; }
+.adm-dialog p { margin: 0 0 14px; font-size: 0.88rem; color: #475569; line-height: 1.5; }
+.adm-dialog-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font-size: 0.82rem; font-weight: 600; color: #334155; }
+.adm-dialog-field b { color: #dc2626; }
+.adm-dialog-field textarea {
+  padding: 10px 12px;
+  border: 1px solid #d7e2f3;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+.adm-dialog-field textarea:focus { outline: none; border-color: #0645d8; box-shadow: 0 0 0 3px rgba(6, 69, 216, 0.12); }
+.adm-dialog-error { color: #b91c1c !important; font-weight: 600; font-size: 0.82rem !important; }
+.adm-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.adm-dialog-confirm {
+  border: none;
+  border-radius: 6px;
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+}
+.adm-dialog-confirm:disabled { opacity: 0.6; cursor: wait; }
+.adm-dialog-confirm.is-approve { background: #16a34a; }
+.adm-dialog-confirm.is-reject { background: #dc2626; }
+@keyframes adm-fade { from { opacity: 0; } }
+@keyframes adm-pop { from { opacity: 0; transform: scale(0.96); } }

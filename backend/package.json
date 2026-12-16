@@ -5,8 +5,9 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "dev": "node --watch index.js",
+    "dev": "node --watch-path=src --watch-path=index.js index.js",
     "seed": "node src/config/seed.js",
+    "seed:zones": "node src/config/seedZones.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],

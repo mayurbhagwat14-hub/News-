@@ -69,7 +69,7 @@ function App() {
         <Route path="/user/reporter" element={<Navigate to="/reporter" replace />} />
         <Route path="/user/videos" element={<NewsListScreen key="videos" title="Video News" type="videos" />} />
         <Route path="/user/stories" element={<NewsListScreen key="stories" title="Story News" type="stories" />} />
-        <Route path="/reporter" element={<ReporterScreen />} />
+        <Route path="/reporter/*" element={<ReporterScreen />} />
         <Route path="/admin/*" element={<AdminApp />} />
         <Route path="*" element={<Navigate to="/user" replace />} />
       </Routes>

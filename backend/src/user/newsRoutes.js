@@ -17,6 +17,7 @@ const {
 
 const auth = require("./userAuthController");
 const { kycUpload } = require("../shared/kyc");
+const { uploadMedia } = require("../shared/mediaUpload");
 const { listActiveZones, detectZoneForPoint } = require("./zonePublicController");
 const { getEpapers, sendContactMessage, likeArticle } = require("./portalController");
 
@@ -30,6 +31,7 @@ router.post("/auth/zone", auth.requireUser, auth.setZone);
 router.post("/auth/kyc", auth.requireUser, kycUpload, auth.submitKyc);
 router.get("/submissions", auth.requireUser, auth.mySubmissions);
 router.post("/submissions", auth.requireUser, auth.submitNews);
+router.post("/uploads", auth.requireUser, uploadMedia);
 
 router.get("/zones", listActiveZones);
 router.get("/zones/detect", detectZoneForPoint);

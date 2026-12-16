@@ -6,6 +6,7 @@ import Icon from './icons'
 import { ADMIN_MENU } from './menu'
 import './AdminPortal.css'
 import './AdminLayout.css'
+import './adminTheme.css'
 
 const COLLAPSE_KEY = 'news.adminSidebarCollapsed'
 
@@ -82,7 +83,10 @@ function AdminLayout() {
         <div className="adm-side-head">
           <Link to="/admin" className="adm-brand" onClick={closeMenus}>
             <img src={appLogo} alt="" />
-            <span>Admin Panel</span>
+            <span className="adm-brand-text">
+              News
+              <small>Admin Panel</small>
+            </span>
           </Link>
           <button type="button" className="adm-collapse" onClick={toggleCollapsed} aria-label="Collapse sidebar">
             <Icon name={collapsed ? 'right' : 'left'} size={16} />

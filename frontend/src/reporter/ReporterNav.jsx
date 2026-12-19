@@ -47,6 +47,17 @@ export const NAV_TABS = [
     ),
   },
   {
+    path: '/reporter/wallet',
+    label: 'Wallet',
+    title: 'My Wallet',
+    icon: svg(
+      <>
+        <path d="M20 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V5" />
+        <path d="M17 13.5h.01" />
+      </>,
+    ),
+  },
+  {
     path: '/reporter/profile',
     label: 'Profile',
     title: 'My Profile',

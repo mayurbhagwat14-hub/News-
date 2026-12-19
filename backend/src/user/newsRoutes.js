@@ -19,7 +19,8 @@ const auth = require("./userAuthController");
 const { kycUpload } = require("../shared/kyc");
 const { uploadMedia } = require("../shared/mediaUpload");
 const { listActiveZones, detectZoneForPoint } = require("./zonePublicController");
-const { getEpapers, sendContactMessage, likeArticle } = require("./portalController");
+const { getEpapers, sendContactMessage } = require("./portalController");
+const engage = require("./engagementController");
 
 const router = express.Router();
 
@@ -32,13 +33,21 @@ router.post("/auth/kyc", auth.requireUser, kycUpload, auth.submitKyc);
 router.get("/submissions", auth.requireUser, auth.mySubmissions);
 router.post("/submissions", auth.requireUser, auth.submitNews);
 router.post("/uploads", auth.requireUser, uploadMedia);
+router.get("/wallet", auth.requireUser, auth.getWallet);
+router.post("/wallet/withdraw", auth.requireUser, auth.withdraw);
 
 router.get("/zones", listActiveZones);
 router.get("/zones/detect", detectZoneForPoint);
 
 router.get("/epapers", getEpapers);
 router.post("/contact", sendContactMessage);
-router.post("/news/:id/like", likeArticle);
+router.get("/engagement", engage.optionalUser, engage.getEngagement);
+router.post("/news/:id/like", auth.requireUser, engage.setLike);
+router.get("/news/:id/comments", engage.optionalUser, engage.listComments);
+router.post("/news/:id/comments", auth.requireUser, engage.addComment);
+router.delete("/comments/:id", auth.requireUser, engage.deleteOwnComment);
+router.post("/news/:id/share", engage.optionalUser, engage.recordShare);
+router.post("/news/:id/view", engage.optionalUser, engage.recordView);
 
 router.get("/categories", getCategories);
 router.get("/languages", getEnabledLanguages);

@@ -61,8 +61,9 @@ function AdminLayout() {
     reporters:
       newsroom?.reporters.filter((r) => r.status === 'pending' || r.kycStatus === 'pending').length || 0,
     users: newsroom?.users?.filter((u) => u.kycStatus === 'pending').length || 0,
+    withdrawals: newsroom?.withdrawalTotals?.pending.count || 0,
   }
-  const pendingTotal = badges.approvals + badges.reporters + badges.users
+  const pendingTotal = badges.approvals + badges.reporters + badges.users + badges.withdrawals
 
   const search = query.trim().toLowerCase()
   const menu = ADMIN_MENU.map((group) => ({

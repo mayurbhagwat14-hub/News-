@@ -1,5 +1,4 @@
 const store = require("../shared/store");
-const dataService = require("../shared/dataService");
 const { text } = require("../shared/validate");
 
 async function getEpapers(req, res) {
@@ -18,10 +17,4 @@ async function sendContactMessage(req, res) {
   res.status(201).json({ success: true });
 }
 
-async function likeArticle(req, res) {
-  const article = await dataService.likeArticle(req.params.id, req.body?.liked === false ? -1 : 1);
-  if (!article) return res.status(404).json({ error: "Article not found" });
-  res.json({ likes: article.likes || 0 });
-}
-
-module.exports = { getEpapers, sendContactMessage, likeArticle };
+module.exports = { getEpapers, sendContactMessage };

@@ -5,6 +5,7 @@ const { text } = require("../shared/validate");
 const { createSubmission } = require("../shared/submission");
 const { readKyc, discardUploads, maskedKyc } = require("../shared/kyc");
 const { findActiveZone } = require("../shared/zoneGeo");
+const wallet = require("../shared/wallet");
 
 const sha256 = (value) => crypto.createHash("sha256").update(value).digest("hex");
 
@@ -93,9 +94,9 @@ async function requireReporter(req, res, next) {
 }
 
 async function getDashboard(req, res) {
-  const [submissions, payments, state, zone] = await Promise.all([
+  const [submissions, walletInfo, state, zone] = await Promise.all([
     store.list("submissions", { reporterId: req.reporter.id }),
-    store.list("payments", { reporterId: req.reporter.id }),
+    wallet.getWallet("reporter", req.reporter.id),
     dataService.getAllState(),
     store.findOne("zones", { id: req.reporter.zoneId || "" }),
   ]);
@@ -110,13 +111,13 @@ async function getDashboard(req, res) {
   res.json({
     reporter: { ...publicReporter(req.reporter), zoneName: zone?.name || "" },
     news,
-    payments,
     totals: {
       news: news.length,
       views: sum(news, "views"),
       likes: sum(news, "likes"),
-      paid: sum(payments.filter((p) => p.status === "paid"), "amount"),
-      due: sum(payments.filter((p) => p.status !== "paid"), "amount"),
+      balance: walletInfo.balance,
+      earned: walletInfo.earned,
+      withdrawn: walletInfo.withdrawn,
     },
   });
 }
@@ -154,4 +155,15 @@ async function resubmitKyc(req, res) {
   res.json({ reporter: publicReporter(reporter) });
 }
 
-module.exports = { resubmitKyc, register, login, requireReporter, getDashboard, submitNews, publicReporter };
+async function getWallet(req, res) {
+  res.json(await wallet.walletFor("reporter", req.reporter));
+}
+
+/** POST /wallet/withdraw { amount }: ask the admin to pay out part of the balance. */
+async function withdraw(req, res) {
+  const result = await wallet.requestWithdrawal("reporter", req.reporter, req.body?.amount);
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  res.status(201).json(result);
+}
+
+module.exports = { getWallet, withdraw, resubmitKyc, register, login, requireReporter, getDashboard, submitNews, publicReporter };

@@ -7,6 +7,7 @@ const { text } = require("../shared/validate");
 const { readKyc, discardUploads, maskedKyc } = require("../shared/kyc");
 const { findActiveZone } = require("../shared/zoneGeo");
 const { createSubmission } = require("../shared/submission");
+const wallet = require("../shared/wallet");
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 // Until an SMS provider is connected every OTP is this fixed code (DEFAULT_OTP in .env, else 1234).
@@ -166,6 +167,18 @@ async function mySubmissions(req, res) {
   res.json({ submissions: await store.list("submissions", { userId: req.user.id }) });
 }
 
+/** GET /wallet: the user's balance, earnings and withdrawal requests. */
+async function getWallet(req, res) {
+  res.json(await wallet.walletFor("user", req.user));
+}
+
+/** POST /wallet/withdraw { amount }: ask the admin to pay out part of the balance. */
+async function withdraw(req, res) {
+  const result = await wallet.requestWithdrawal("user", req.user, req.body?.amount);
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  res.status(201).json(result);
+}
+
 async function logout(req, res) {
   await store.update("users", req.user.id, { sessionHash: "" });
   res.json({ ok: true });
@@ -181,5 +194,7 @@ module.exports = {
   submitKyc,
   submitNews,
   mySubmissions,
+  getWallet,
+  withdraw,
   publicUser,
 };

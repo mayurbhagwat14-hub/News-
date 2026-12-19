@@ -6,16 +6,27 @@ const { FILTER_TABS } = require("../shared/db");
 const { findCategory } = require("../shared/categories");
 const { text, isSafeUrl } = require("../shared/validate");
 
+/** { pending: { count, amount }, paid: { count, amount } } of the wallet withdrawal requests. */
+function totalsByStatus(withdrawals) {
+  const totals = { pending: { count: 0, amount: 0 }, paid: { count: 0, amount: 0 } };
+  for (const w of withdrawals) {
+    if (!totals[w.status]) continue;
+    totals[w.status].count += 1;
+    totals[w.status].amount = Math.round((totals[w.status].amount + Number(w.amount || 0)) * 100) / 100;
+  }
+  return totals;
+}
+
 async function getNewsroom(req, res) {
-  const [reporters, users, zones, submissions, payments, epapers, messages] = await Promise.all(
-    ["reporters", "users", "zones", "submissions", "payments", "epapers", "messages"].map((n) => store.list(n))
+  const [reporters, users, zones, submissions, withdrawals, epapers, messages] = await Promise.all(
+    ["reporters", "users", "zones", "submissions", "withdrawals", "epapers", "messages"].map((n) => store.list(n))
   );
   res.json({
     reporters: reporters.map(publicReporter),
     users: users.map(publicUser),
     zones: zones.map(({ coordinates, ...z }) => z),
     submissions,
-    payments,
+    withdrawalTotals: totalsByStatus(withdrawals),
     epapers,
     messages,
   });
@@ -92,30 +103,6 @@ async function reviewSubmission(req, res) {
   res.json({ submission: updated, article });
 }
 
-async function addPayment(req, res) {
-  const reporterId = text(req.body?.reporterId, 20);
-  const amount = Number(req.body?.amount);
-  if (!(await store.findOne("reporters", { id: reporterId }))) {
-    return res.status(404).json({ error: "Reporter not found" });
-  }
-  if (!Number.isFinite(amount) || amount <= 0) {
-    return res.status(400).json({ error: "Amount must be more than 0" });
-  }
-  const payment = await store.insert("payments", {
-    reporterId,
-    amount,
-    note: text(req.body?.note, 200),
-    status: req.body?.status === "paid" ? "paid" : "pending",
-  });
-  res.status(201).json({ payment });
-}
-
-async function markPaymentPaid(req, res) {
-  const payment = await store.update("payments", req.params.id, { status: "paid" });
-  if (!payment) return res.status(404).json({ error: "Payment not found" });
-  res.json({ payment });
-}
-
 async function addEpaper(req, res) {
   const title = text(req.body?.title, 120);
   const date = text(req.body?.date, 10);
@@ -136,8 +123,6 @@ async function deleteEpaper(req, res) {
 module.exports = {
   getNewsroom,
   reviewSubmission,
-  addPayment,
-  markPaymentPaid,
   addEpaper,
   deleteEpaper,
 };

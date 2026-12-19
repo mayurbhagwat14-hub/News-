@@ -57,7 +57,7 @@ function AdminGate({ children }) {
         <div>
           <h1>Newsroom management</h1>
           <p>
-            Manage news, reporters, payments, e-paper and app notifications from one place.
+            Manage news, reporters, wallet payouts, e-paper and app notifications from one place.
           </p>
         </div>
 

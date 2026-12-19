@@ -1,0 +1,17 @@
+/* Extra parts of the admin Publish / Edit News form */
+.nf-hint { margin-left: 6px; font-weight: 400; color: #64748b; font-size: 0.75rem; }
+.nf-choice-custom { display: flex; gap: 6px; }
+.nf-choice-custom input { flex: 1; min-width: 0; }
+.nf-media-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.nf-media-grid .sn-media > span { font-size: 0.82rem; font-weight: 600; color: #334155; }
+.nf-preset { margin-top: 10px; }
+.nf-social .admin-muted { margin: 4px 0 10px; }
+.nf-social-row { display: grid; grid-template-columns: 170px 1fr auto; gap: 8px; margin-bottom: 8px; }
+.nf-social-row select,
+.nf-social-row input { padding: 9px 10px; border: 1px solid #d7e2f3; border-radius: 8px; font-size: 0.9rem; background: #fff; }
+.nf-add-link { margin-top: 4px; }
+@media (max-width: 560px) {
+  .nf-social-row { grid-template-columns: 1fr auto; }
+  .nf-social-row select { grid-column: 1 / -1; }
+}
+.nf-media-grid.is-photos { grid-template-columns: 1fr; }

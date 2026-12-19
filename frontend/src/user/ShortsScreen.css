@@ -276,3 +276,5 @@
     transform: rotate(360deg);
   }
 }
+
+.short-action-btn.is-liked .short-action-circle { background: #e0245e; border-color: #ff6b93; }

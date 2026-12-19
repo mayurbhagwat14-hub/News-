@@ -1,0 +1,44 @@
+/* Swipeable story photos (PhotoGallery.jsx). Size comes from the class passed in (e.g. .detail-hero). */
+.pg { position: relative; overflow: hidden; background: #0b1630; }
+.pg-track {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.pg-track::-webkit-scrollbar { display: none; }
+.pg-slide { flex: 0 0 100%; height: 100%; scroll-snap-align: start; }
+.pg-slide .news-img-wrap { width: 100%; height: 100%; border-radius: 0; }
+.pg-count {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.pg-nav {
+  position: absolute;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  margin-top: -17px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: #081c4b;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.pg-nav.is-prev { left: 10px; }
+.pg-nav.is-next { right: 10px; }
+.pg-dots { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 5px; }
+.pg-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.55); transition: width 0.2s; }
+.pg-dots i.is-active { width: 16px; border-radius: 999px; background: #fff; }

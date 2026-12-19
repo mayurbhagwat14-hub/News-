@@ -87,7 +87,7 @@ function NewsList() {
                   <th>Photo</th>
                   <th>Headline</th>
                   <th>Category</th>
-                  <th>Views</th>
+                  <th>Engagement</th>
                   <th>Show as</th>
                   <th>Action</th>
                 </tr>
@@ -104,7 +104,12 @@ function NewsList() {
                       </p>
                     </td>
                     <td>{art.categoryLabel}</td>
-                    <td>{art.views || 0}</td>
+                    <td className="admin-art-stats">
+                      <span title="Views">👁 {art.views || 0}</span>
+                      <span title="Likes">♥ {art.likes || 0}</span>
+                      <Link title="Comments" to={`/admin/comments?articleId=${encodeURIComponent(art.id)}`}>💬 {art.commentCount || 0}</Link>
+                      <span title="Shares">↗ {art.shareCount || 0}</span>
+                    </td>
                     <td>
                       <div className="admin-art-flags">
                         {FLAGS.map(([key, label, onClass]) => (

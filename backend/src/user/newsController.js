@@ -1,10 +1,11 @@
 const dataService = require("../shared/dataService");
+const wallet = require("../shared/wallet");
 
 const NOMINATIM_BASE = "https://nominatim.openstreetmap.org";
 
 // Readers never get who uploaded the news (name or account ids).
 function formatArticle(article, bookmarkedSet) {
-  const { author, reporterId, userId, ...publicFields } = article;
+  const { author, reporterId, userId, earnViews, creditedViews, ...publicFields } = article;
   return {
     ...publicFields,
     isBookmarked: bookmarkedSet.has(article.id),
@@ -300,6 +301,8 @@ async function getArticleById(req, res, next) {
     if (!article) {
       return res.status(404).json({ error: "Article not found" });
     }
+    // Earnings for the uploader; runs in the background and never fails the request.
+    wallet.recordView(article, req);
     const db = await dataService.getAllState();
     const bookmarkedSet = new Set(db.bookmarkedIds || []);
     res.json({ article: formatArticle(article, bookmarkedSet) });

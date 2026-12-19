@@ -47,21 +47,23 @@ async function incrementArticleViews(id) {
   return article;
 }
 
-async function likeArticle(id, delta) {
+const COUNT_FIELDS = ["likes", "commentCount", "shareCount", "views"];
+
+/** Add `delta` to one of an article's counters (never below 0). Returns the article, or null if missing. */
+async function bumpArticleCount(id, field, delta) {
+  if (!COUNT_FIELDS.includes(field)) throw new Error(`Unknown counter: ${field}`);
   if (isMongoReady()) {
-    const filter = delta < 0 ? { id, likes: { $gt: 0 } } : { id };
-    const updated = await Article.findOneAndUpdate(
-      filter,
-      { $inc: { likes: delta } },
-      { returnDocument: "after" }
-    ).lean();
-    return updated || Article.findOne({ id }).lean();
+    const filter = delta < 0 ? { id, [field]: { $gte: -delta } } : { id };
+    const updated = await Article.findOneAndUpdate(filter, { $inc: { [field]: delta } }, { returnDocument: "after" }).lean();
+    if (updated || delta >= 0) return updated;
+    // Fewer left than asked to remove: set to 0.
+    return Article.findOneAndUpdate({ id }, { $set: { [field]: 0 } }, { returnDocument: "after" }).lean();
   }
 
   const db = readDb();
   const article = db.articles.find((a) => a.id === id);
   if (!article) return null;
-  article.likes = Math.max(0, (article.likes || 0) + delta);
+  article[field] = Math.max(0, (article[field] || 0) + delta);
   writeDb(db);
   return article;
 }
@@ -247,7 +249,7 @@ module.exports = {
   getAllState,
   incrementArticleViews,
   toggleBookmark,
-  likeArticle,
+  bumpArticleCount,
   markNotificationRead,
   toggleLanguage,
   createArticle,

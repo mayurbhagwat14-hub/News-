@@ -1,3 +1,5 @@
+import { uploadMedia } from '../shared/uploadMedia'
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
 const TOKEN_KEY = 'news.adminToken'
@@ -111,11 +113,34 @@ export const adminApi = {
       body: JSON.stringify({ action, note }),
     })
   },
-  addPayment(payload) {
-    return request('/api/admin/payments', { method: 'POST', body: JSON.stringify(payload) })
+
+  // ----- Wallet: earning rates, withdrawal requests, balances (type = 'user' | 'reporter') -----
+  getWalletSettings() {
+    return request('/api/admin/wallet/settings')
   },
-  markPaymentPaid(id) {
-    return request(`/api/admin/payments/${encodeURIComponent(id)}/paid`, { method: 'PUT' })
+  saveWalletSettings(settings) {
+    return request('/api/admin/wallet/settings', { method: 'PUT', body: JSON.stringify(settings) })
+  },
+  getWithdrawals(status = '') {
+    return request(`/api/admin/wallet/withdrawals${status ? `?status=${status}` : ''}`)
+  },
+  reviewWithdrawal(id, payload) {
+    return request(`/api/admin/wallet/withdrawals/${encodeURIComponent(id)}/review`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    })
+  },
+  getWalletAccounts() {
+    return request('/api/admin/wallet/accounts')
+  },
+  getWalletAccount(type, id) {
+    return request(`/api/admin/wallet/accounts/${type}/${encodeURIComponent(id)}`)
+  },
+  adjustWallet(type, id, amount, note) {
+    return request(`/api/admin/wallet/accounts/${type}/${encodeURIComponent(id)}/adjust`, {
+      method: 'POST',
+      body: JSON.stringify({ amount, note }),
+    })
   },
   addEpaper(payload) {
     return request('/api/admin/epapers', { method: 'POST', body: JSON.stringify(payload) })
@@ -165,6 +190,19 @@ export const adminApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     })
+  },
+  getComments({ articleId = '', q = '' } = {}) {
+    const params = new URLSearchParams()
+    if (articleId) params.set('articleId', articleId)
+    if (q) params.set('q', q)
+    return request(`/api/admin/comments?${params}`)
+  },
+  deleteComment(id) {
+    return request(`/api/admin/comments/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+  /** Photo / video from the gallery for a news; resolves to { url, kind }. */
+  uploadMedia(file, onProgress) {
+    return uploadMedia('/api/admin/uploads', adminSession.get(), file, onProgress)
   },
   searchPlaces(q) {
     return request(`/api/user/geo/search?q=${encodeURIComponent(q)}`)

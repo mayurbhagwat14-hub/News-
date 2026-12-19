@@ -7,7 +7,8 @@ import './ProfileScreen.css'
 
 const PORTAL_LINKS = [
   { path: '/user/send-news', icon: '📝', label: 'Send News', hint: 'Report news from your area (one-time KYC)' },
-  { path: '/reporter', icon: '🎤', label: 'Reporter Zone', hint: 'Reporter ID, send news, payments' },
+  { path: '/user/wallet', icon: '💰', label: 'My Wallet', hint: 'Money earned from views, withdraw to bank' },
+  { path: '/reporter', icon: '🎤', label: 'Reporter Zone', hint: 'Reporter ID, send news, wallet' },
   { path: '/user/language', icon: '🌐', label: 'Language', hint: 'Change app language' },
   { path: '/user/location', icon: '📍', label: 'State & District', hint: 'Choose your area' },
   { path: '/user/videos', icon: '▶️', label: 'Video News', hint: 'Watch the latest videos' },

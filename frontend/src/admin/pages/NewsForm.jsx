@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { adminApi } from '../adminApi'
+import MediaPicker from '../../shared/media/MediaPicker'
+import MultiPhotoPicker from '../../shared/media/MultiPhotoPicker'
+import { RegionSelect, SocialLinksField } from './NewsFormFields'
+import './newsForm.css'
 
 const IMAGE_PRESETS = [
   { label: 'Supreme Court', value: '/images/news/supreme-court.svg' },
@@ -13,13 +17,17 @@ const IMAGE_PRESETS = [
   { label: 'Cinema Stage', value: '/images/news/cinema-stage.svg' },
 ]
 
+const isPreset = (url) => IMAGE_PRESETS.some((img) => img.value === url)
+
 const EMPTY_FORM = {
   title: '',
+  summary: '',
   description: '',
   mainCategory: 'news',
   filterCategory: 'national',
   categoryLabel: 'India',
-  imageUrl: '/images/news/supreme-court.svg',
+  imageUrl: '/images/news/supreme-court.svg', // stock image, used only when there are no photos
+  images: [], // uploaded / linked photos; the first is the cover
   author: 'News Desk',
   language: 'en',
   state: 'Delhi',
@@ -33,7 +41,8 @@ const EMPTY_FORM = {
   hasVideo: false,
   videoUrl: '',
   contentType: 'article',
-  district: '',
+  district: 'New Delhi',
+  socialLinks: [],
   // 'auto' = the zone the map point (latitude / longitude) falls in; '' = no zone.
   zoneId: 'auto',
 }
@@ -48,6 +57,8 @@ function NewsForm() {
   const [placeResults, setPlaceResults] = useState([])
   const [searchingPlace, setSearchingPlace] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(0)
+  const onUploadBusy = (busy) => setUploading((n) => n + (busy ? 1 : -1))
   const [errorMsg, setErrorMsg] = useState('')
 
   useEffect(() => {
@@ -68,11 +79,13 @@ function NewsForm() {
           return
         }
         // Copy only the fields the form edits.
-        setForm(
-          Object.fromEntries(
-            Object.entries(EMPTY_FORM).map(([key, fallback]) => [key, key in art ? art[key] : fallback])
-          )
+        const loaded = Object.fromEntries(
+          Object.entries(EMPTY_FORM).map(([key, fallback]) => [key, key in art ? art[key] : fallback])
         )
+        // Older news has one photo in imageUrl and no images list.
+        if (!loaded.images?.length) loaded.images = art.imageUrl && !isPreset(art.imageUrl) ? [art.imageUrl] : []
+        if (!isPreset(loaded.imageUrl)) loaded.imageUrl = IMAGE_PRESETS[0].value
+        setForm(loaded)
       })
       .catch((err) => setErrorMsg(err.message))
   }, [editingId])
@@ -107,8 +120,10 @@ function NewsForm() {
     setSaving(true)
     setErrorMsg('')
     try {
-      if (editingId) await adminApi.updateArticle(editingId, form)
-      else await adminApi.createArticle(form)
+      // The cover (imageUrl) is the first photo, else the chosen stock image.
+      const payload = { ...form, imageUrl: form.images[0] || form.imageUrl }
+      if (editingId) await adminApi.updateArticle(editingId, payload)
+      else await adminApi.createArticle(payload)
       navigate('/admin/news')
     } catch (err) {
       setErrorMsg(err.message || 'Failed to save news.')
@@ -136,9 +151,22 @@ function NewsForm() {
             </label>
 
             <label className="field">
+              <span>
+                Important line / highlight <small className="nf-hint">shown in bold between the headline and the story ({form.summary.length}/300)</small>
+              </span>
+              <textarea
+                rows="2"
+                maxLength={300}
+                value={form.summary}
+                onChange={(e) => setForm({ ...form, summary: e.target.value })}
+                placeholder="One key line of the news, e.g. Water sprinkling increased on main roads due to rising pollution"
+              />
+            </label>
+
+            <label className="field">
               <span>Description / Story Body</span>
               <textarea
-                rows="3"
+                rows="6"
                 required
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
@@ -205,15 +233,6 @@ function NewsForm() {
                   <option value="story">Story News</option>
                 </select>
               </label>
-              <label className="field">
-                <span>District</span>
-                <input
-                  type="text"
-                  value={form.district}
-                  onChange={(e) => setForm({ ...form, district: e.target.value })}
-                  placeholder="e.g. Pune"
-                />
-              </label>
             </div>
 
             {/* Map API State/City Lookup */}
@@ -250,24 +269,14 @@ function NewsForm() {
               )}
 
               <div className="field-row">
-                <label className="field">
-                  <span>State</span>
-                  <input
-                    type="text"
-                    value={form.state}
-                    onChange={(e) => setForm({ ...form, state: e.target.value })}
-                    placeholder="e.g. Maharashtra"
-                  />
-                </label>
-                <label className="field">
-                  <span>City</span>
-                  <input
-                    type="text"
-                    value={form.city}
-                    onChange={(e) => setForm({ ...form, city: e.target.value })}
-                    placeholder="e.g. Mumbai"
-                  />
-                </label>
+                <RegionSelect
+                  state={form.state}
+                  district={form.district}
+                  city={form.city}
+                  onChange={(region) => setForm((prev) => ({ ...prev, ...region }))}
+                />
+              </div>
+              <div className="field-row">
                 <label className="field">
                   <span>Author</span>
                   <input
@@ -303,40 +312,42 @@ function NewsForm() {
               </div>
             </div>
 
-            <div className="field-row">
-              <label className="field">
-                <span>Backend Image Preset</span>
-                <select
-                  value={form.imageUrl}
-                  onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-                >
-                  {IMAGE_PRESETS.map((img) => (
-                    <option key={img.value} value={img.value}>
-                      {img.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="field">
-                <span>Image Path / URL</span>
-                <input
-                  type="text"
-                  value={form.imageUrl}
-                  onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-                />
-              </label>
-
-              <label className="field">
-                <span>Video URL (for Shorts)</span>
-                <input
-                  type="text"
+            <div className="map-picker-box">
+              <span className="map-picker-title">Photo &amp; video</span>
+              <div className="nf-media-grid is-photos">
+                <div>
+                  <MultiPhotoPicker
+                    value={form.images}
+                    onChange={(images) => setForm((prev) => ({ ...prev, images }))}
+                    onUpload={adminApi.uploadMedia}
+                    onBusy={onUploadBusy}
+                  />
+                  {form.images.length === 0 && (
+                    <label className="field nf-preset">
+                      <span>No photo? Use a stock image</span>
+                      <select value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}>
+                        {IMAGE_PRESETS.map((img) => (
+                          <option key={img.value} value={img.value}>{img.label}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </div>
+                <MediaPicker
+                  kind="video"
+                  label="Video"
                   value={form.videoUrl}
-                  onChange={(e) => setForm({ ...form, videoUrl: e.target.value })}
-                  placeholder="Optional MP4 URL..."
+                  onChange={(url) => setForm((prev) => ({ ...prev, videoUrl: url, hasVideo: Boolean(url) }))}
+                  onUpload={adminApi.uploadMedia}
+                  onBusy={onUploadBusy}
                 />
-              </label>
+              </div>
             </div>
+
+            <SocialLinksField
+              links={form.socialLinks}
+              onChange={(socialLinks) => setForm((prev) => ({ ...prev, socialLinks }))}
+            />
 
             <div className="toggle-row">
               <label className="toggle-chip">
@@ -381,8 +392,8 @@ function NewsForm() {
               </label>
             </div>
 
-            <button type="submit" className="admin-btn-primary" disabled={saving}>
-              {saving ? 'Saving...' : editingId ? 'Update Article' : 'Publish Article'}
+            <button type="submit" className="admin-btn-primary" disabled={saving || uploading > 0}>
+              {saving ? 'Saving...' : uploading ? 'Uploading media...' : editingId ? 'Update Article' : 'Publish Article'}
             </button>
           </form>
       </section>

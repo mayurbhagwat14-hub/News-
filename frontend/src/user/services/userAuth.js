@@ -50,5 +50,7 @@ export const userAuthApi = {
   submitKyc: (formData) => request('/auth/kyc', { method: 'POST', body: formData, auth: true }),
   submitNews: (body) => request('/submissions', { method: 'POST', body, auth: true }),
   mySubmissions: () => request('/submissions', { auth: true }),
+  getWallet: () => request('/wallet', { auth: true }),
+  withdraw: (amount) => request('/wallet/withdraw', { method: 'POST', body: { amount }, auth: true }),
   uploadMedia: (file, onProgress) => uploadMedia('/api/user/uploads', userSession.token(), file, onProgress),
 }

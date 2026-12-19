@@ -13,6 +13,7 @@ import NotificationsScreen from './user/NotificationsScreen'
 import ProfileScreen from './user/ProfileScreen'
 import LoginScreen from './user/LoginScreen'
 import SendNewsScreen from './user/SendNewsScreen'
+import WalletScreen from './user/WalletScreen'
 import RequireUser from './user/components/RequireUser'
 import SavedArticlesScreen from './user/SavedArticlesScreen'
 import SearchScreen from './user/SearchScreen'
@@ -58,6 +59,14 @@ function App() {
           element={
             <RequireUser>
               <ProfileScreen />
+            </RequireUser>
+          }
+        />
+        <Route
+          path="/user/wallet"
+          element={
+            <RequireUser>
+              <WalletScreen />
             </RequireUser>
           }
         />

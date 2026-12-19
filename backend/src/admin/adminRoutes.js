@@ -13,8 +13,11 @@ const {
 const newsroom = require("./newsroomController");
 const zones = require("./zoneController");
 const people = require("./peopleController");
+const wallet = require("./walletController");
+const comments = require("./commentsController");
 
 const { login, requireAdmin } = require("./adminAuth");
+const { uploadMedia } = require("../shared/mediaUpload");
 
 const router = express.Router();
 
@@ -22,6 +25,9 @@ router.post("/login", login);
 router.use(requireAdmin); // every route below needs an admin token
 
 router.get("/newsroom", newsroom.getNewsroom);
+router.post("/uploads", uploadMedia);
+router.get("/comments", comments.listComments);
+router.delete("/comments/:id", comments.deleteComment);
 
 router.get("/zones", zones.listZones);
 router.post("/zones", zones.createZone);
@@ -38,8 +44,13 @@ router.put("/people/:kind/:id/zone", people.setZone);
 router.get("/kyc-files/:name", people.getKycFile);
 
 router.put("/submissions/:id/review", newsroom.reviewSubmission);
-router.post("/payments", newsroom.addPayment);
-router.put("/payments/:id/paid", newsroom.markPaymentPaid);
+router.get("/wallet/settings", wallet.getSettings);
+router.put("/wallet/settings", wallet.saveSettings);
+router.get("/wallet/withdrawals", wallet.listWithdrawals);
+router.put("/wallet/withdrawals/:id/review", wallet.reviewWithdrawal);
+router.get("/wallet/accounts", wallet.listAccounts);
+router.get("/wallet/accounts/:type/:id", wallet.getAccount);
+router.post("/wallet/accounts/:type/:id/adjust", wallet.adjust);
 router.post("/epapers", newsroom.addEpaper);
 router.delete("/epapers/:id", newsroom.deleteEpaper);
 

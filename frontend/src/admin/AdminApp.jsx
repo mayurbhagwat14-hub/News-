@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import AdminGate from './AdminGate'
 import AdminLayout from './AdminLayout'
 import Approvals from './pages/Approvals'
+import Comments from './pages/Comments'
 import Dashboard from './pages/Dashboard'
 import Epaper from './pages/Epaper'
 import Languages from './pages/Languages'
@@ -28,6 +29,7 @@ function AdminApp() {
           <Route path="news/new" element={<NewsForm key="new" />} />
           <Route path="news/:id/edit" element={<NewsForm key="edit" />} />
           <Route path="approvals" element={<Approvals />} />
+          <Route path="comments" element={<Comments />} />
           <Route path="reporters" element={<Reporters />} />
           <Route path="reporters/:id" element={<PersonDetail key="reporters" kind="reporters" />} />
           <Route path="users" element={<Users />} />

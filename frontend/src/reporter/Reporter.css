@@ -127,6 +127,7 @@ button.rp-chip:hover { background: rgba(255, 255, 255, 0.25); }
   background: #fff;
   border-radius: 16px;
   box-shadow: 0 4px 14px rgba(10, 35, 90, 0.06);
+  text-decoration: none;
 }
 .rp-earnings > div { padding: 14px 16px; }
 .rp-earnings > div + div { border-left: 1px solid #edf1f8; }
@@ -216,7 +217,7 @@ button.rp-chip:hover { background: rgba(255, 255, 255, 0.25); }
   bottom: 0;
   z-index: 30;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 4px;
   padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
   background: #fff;

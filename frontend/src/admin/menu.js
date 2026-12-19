@@ -6,6 +6,7 @@ export const ADMIN_MENU = [
     items: [
       { label: 'All News', path: '/admin/news', icon: 'news' },
       { label: 'Publish News', path: '/admin/news/new', icon: 'add' },
+      { label: 'Comments', path: '/admin/comments', icon: 'chat' },
       { label: 'E-Paper', path: '/admin/epaper', icon: 'paper' },
     ],
   },
@@ -26,8 +27,11 @@ export const ADMIN_MENU = [
     items: [
       { label: 'News Approvals', path: '/admin/approvals', icon: 'check', badge: 'approvals' },
       { label: 'Reporters', path: '/admin/reporters', icon: 'users', badge: 'reporters' },
-      { label: 'Payments', path: '/admin/payments', icon: 'rupee' },
     ],
+  },
+  {
+    section: 'Wallet & Payments',
+    items: [{ label: 'Wallet & Payouts', path: '/admin/payments', icon: 'rupee', badge: 'withdrawals' }],
   },
   {
     section: 'App Management',

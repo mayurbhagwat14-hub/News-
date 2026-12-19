@@ -1,0 +1,38 @@
+/* Wallet screen shared by the user app and the reporter app */
+.wl { display: flex; flex-direction: column; }
+.wl-skel { height: 180px; border-radius: 18px; background: linear-gradient(90deg, #eef2f9, #f7f9fd, #eef2f9); }
+
+.wl-card {
+  padding: 18px;
+  margin-bottom: 12px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #0645d8, #2f6bff);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(6, 69, 216, 0.25);
+}
+.wl-card-label { font-size: 0.8rem; opacity: 0.85; }
+.wl-card-balance { display: block; margin: 2px 0 14px; font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; }
+.wl-card-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.wl-card-row > div { padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.14); }
+.wl-card-row span { display: block; font-size: 0.7rem; opacity: 0.85; }
+.wl-card-row strong { font-size: 0.95rem; }
+
+.wl-rate { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: #fff8e6; color: #6b4a00; font-size: 0.85rem; line-height: 1.45; }
+
+.wl-withdraw { display: flex; flex-direction: column; gap: 10px; }
+.wl-withdraw h2 { margin: 0; }
+.wl-blocker { margin: 0; color: #5b6d8c; font-size: 0.86rem; line-height: 1.45; }
+.wl-blocker a { color: #0645d8; font-weight: 700; }
+.wl-all { align-self: flex-start; border: 0; background: none; padding: 0; color: #0645d8; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+.wl-hint { color: #5b6d8c; font-size: 0.75rem; text-align: center; }
+
+.wl-empty { margin: 4px 0 16px; color: #5b6d8c; font-size: 0.86rem; text-align: center; }
+.wl-list { margin-bottom: 16px; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 4px 12px rgba(10, 35, 90, 0.06); }
+.wl-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; }
+.wl-row + .wl-row { border-top: 1px solid #edf1f8; }
+.wl-row strong { display: block; font-size: 0.9rem; color: #081c4b; }
+.wl-row small { display: block; color: #5b6d8c; font-size: 0.76rem; margin-top: 2px; }
+.wl-row b { white-space: nowrap; font-size: 0.95rem; }
+.wl-row .is-credit { color: #14803c; }
+.wl-row .is-debit { color: #b00713; }
+.wl-row .sn-pill { white-space: nowrap; }

@@ -6,6 +6,7 @@ import DashboardPage from './pages/DashboardPage'
 import UploadPage from './pages/UploadPage'
 import MyNewsPage from './pages/MyNewsPage'
 import ProfilePage from './pages/ProfilePage'
+import WalletPage from './pages/WalletPage'
 import '../user/HomeScreen.css'
 import '../user/Portal.css'
 import './Reporter.css'
@@ -64,6 +65,7 @@ function ReporterApp({ onLogout }) {
         <Route index element={<DashboardPage {...props} />} />
         <Route path="upload" element={<UploadPage {...props} />} />
         <Route path="news" element={<MyNewsPage {...props} />} />
+        <Route path="wallet" element={<WalletPage onLogout={onLogout} />} />
         <Route path="profile" element={<ProfilePage {...props} onLogout={onLogout} />} />
         <Route path="*" element={<Navigate to="/reporter" replace />} />
       </Routes>

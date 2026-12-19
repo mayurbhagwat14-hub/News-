@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import NewsImage from './components/NewsImage'
+import PhotoGallery from './components/PhotoGallery'
+import CommentsSheet from './components/CommentsSheet'
+import ShareSheet from './components/ShareSheet'
+import { shareNews } from './components/shareNews'
+import { compactCount, useEngagement } from './components/useEngagement'
 import { newsApi } from './services/newsApi'
-import { portalApi } from './services/portalApi'
 import { formatRelativeTime } from './utils/formatters'
+import { platformOf } from '../shared/socialPlatforms'
 import './HomeScreen.css'
 import './SubScreens.css'
 import './Portal.css'
@@ -14,7 +18,8 @@ function NewsDetailScreen() {
   const [article, setArticle] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [liked, setLiked] = useState(() => localStorage.getItem(`news.liked.${id}`) === '1')
+  const [sheet, setSheet] = useState(null) // 'comments' | 'share' | null
+  const { items, patch, toggleLike, requireLogin } = useEngagement(article ? [article.id] : [])
 
   const loadArticle = async () => {
     setLoading(true)
@@ -32,18 +37,6 @@ function NewsDetailScreen() {
   useEffect(() => {
     loadArticle()
   }, [id])
-
-  const handleLike = async () => {
-    try {
-      const res = await portalApi.like(article.id, !liked)
-      if (liked) localStorage.removeItem(`news.liked.${article.id}`)
-      else localStorage.setItem(`news.liked.${article.id}`, '1')
-      setLiked(!liked)
-      setArticle((prev) => ({ ...prev, likes: res.likes }))
-    } catch {
-      // Keep the current like state if the request fails
-    }
-  }
 
   const handleBookmark = async () => {
     if (!article) return
@@ -89,9 +82,16 @@ function NewsDetailScreen() {
         {!loading && !error && article && (
           <article>
             {/\.(mp4|webm|ogg)(\?|$)/i.test(article.videoUrl || '') ? (
-              <video src={article.videoUrl} className="detail-video" controls playsInline />
+              <>
+                <video src={article.videoUrl} className="detail-video" controls playsInline />
+                {article.images?.length > 0 && <PhotoGallery images={article.images} alt={article.title} className="detail-hero" />}
+              </>
             ) : (
-              <NewsImage src={article.imageUrl} alt={article.title} className="detail-hero" loading="eager" />
+              <PhotoGallery
+                images={article.images?.length ? article.images : [article.imageUrl]}
+                alt={article.title}
+                className="detail-hero"
+              />
             )}
             {article.imageCaption && <p className="detail-caption">{article.imageCaption}</p>}
             <div className="detail-meta-row">
@@ -110,16 +110,54 @@ function NewsDetailScreen() {
                 {article.tags.map((t) => <span key={t}>#{t}</span>)}
               </div>
             )}
-            <div className="detail-actions">
-              <button type="button" className={`portal-btn ${liked ? '' : 'is-outline'}`} onClick={handleLike}>
-                ♥ {article.likes || 0} {liked ? 'Liked' : 'Like'}
-              </button>
-              {/^https?:/i.test(article.videoUrl || '') && (
+            {article.socialLinks?.length > 0 && (
+              <div className="detail-social">
+                <small>Also on</small>
+                {article.socialLinks.map((link) => {
+                  const p = platformOf(link.platform)
+                  return (
+                    <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer" style={{ "--social": p.color }}>
+                      <span aria-hidden="true">{p.icon}</span> {p.label}
+                    </a>
+                  )
+                })}
+              </div>
+            )}
+            {(() => {
+              const stat = { likes: article.likes || 0, comments: article.commentCount || 0, shares: article.shareCount || 0, views: article.views || 0, ...items[article.id] }
+              return (
+                <div className="eg-bar">
+                  <button type="button" className={stat.liked ? 'is-liked' : ''} aria-pressed={Boolean(stat.liked)} onClick={() => toggleLike(article.id)}>
+                    <b aria-hidden="true">{stat.liked ? '♥' : '♡'}</b> {compactCount(stat.likes)}
+                  </button>
+                  <button type="button" onClick={() => setSheet('comments')}>
+                    <b aria-hidden="true">💬</b> {compactCount(stat.comments)}
+                  </button>
+                  <button type="button" onClick={() => shareNews(article, () => setSheet('share'), (shares) => patch(article.id, { shares }))}>
+                    <b aria-hidden="true">↗</b> {compactCount(stat.shares)}
+                  </button>
+                  <span className="eg-views">👁 {compactCount(stat.views)} views</span>
+                </div>
+              )
+            })()}
+            {/^https?:/i.test(article.videoUrl || '') && !/\.(mp4|webm|ogg)(\?|$)/i.test(article.videoUrl) && (
+              <div className="detail-actions">
                 <a className="portal-btn" href={article.videoUrl} target="_blank" rel="noreferrer">
                   ▶ Watch Video
                 </a>
-              )}
-            </div>
+              </div>
+            )}
+            {sheet === 'comments' && (
+              <CommentsSheet
+                articleId={article.id}
+                onClose={() => setSheet(null)}
+                onCount={(comments) => patch(article.id, { comments })}
+                requireLogin={requireLogin}
+              />
+            )}
+            {sheet === 'share' && (
+              <ShareSheet article={article} onClose={() => setSheet(null)} onShared={(shares) => patch(article.id, { shares })} />
+            )}
           </article>
         )}
       </main>

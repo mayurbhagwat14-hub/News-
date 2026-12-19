@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import BottomNav from './components/BottomNav'
+import CommentsSheet from './components/CommentsSheet'
+import ShareSheet from './components/ShareSheet'
+import { shareNews } from './components/shareNews'
+import { compactCount, useEngagement } from './components/useEngagement'
+import { engagementApi } from './services/engagementApi'
 import { newsApi, resolveMediaUrl } from './services/newsApi'
 import { formatRelativeTime } from './utils/formatters'
 import './ShortsScreen.css'
@@ -18,6 +23,20 @@ function ShortsScreen() {
   const [muted, setMuted] = useState(true)
 
   const containerRef = useRef(null)
+  const [sheet, setSheet] = useState(null) // { kind: 'comments' | 'share', item }
+  const { items, patch, toggleLike, requireLogin } = useEngagement(shorts.map((s) => s.id))
+  const viewed = useRef(new Set())
+  const activeId = shorts[activeIndex]?.id
+
+  // A short counts as viewed after 2 seconds on screen (once per visit).
+  useEffect(() => {
+    if (!activeId || viewed.current.has(activeId)) return
+    const timer = setTimeout(() => {
+      viewed.current.add(activeId)
+      engagementApi.view(activeId).then((res) => patch(activeId, { views: res.views })).catch(() => {})
+    }, 2000)
+    return () => clearTimeout(timer)
+  }, [activeId, patch])
 
   const loadShorts = async () => {
     setLoading(true)
@@ -63,15 +82,9 @@ function ShortsScreen() {
     }
   }
 
-  const handleShare = async (e, article) => {
+  const handleShare = (e, article) => {
     e.stopPropagation()
-    if (navigator.share) {
-      await navigator.share({
-        title: article.title,
-        text: article.description,
-        url: window.location.origin + `/user/news/${article.id}`,
-      }).catch(() => {})
-    }
+    shareNews(article, () => setSheet({ kind: 'share', item: article }), (shares) => patch(article.id, { shares }))
   }
 
   return (
@@ -119,6 +132,7 @@ function ShortsScreen() {
           {shorts.map((item, idx) => {
             const isActive = idx === activeIndex
             const isPaused = Boolean(pausedMap[item.id])
+            const stat = { likes: item.likes || 0, comments: item.commentCount || 0, shares: item.shareCount || 0, views: item.views || 0, ...items[item.id] }
 
             return (
               <section
@@ -167,11 +181,21 @@ function ShortsScreen() {
                 <div className="short-actions" onClick={(e) => e.stopPropagation()}>
                   <button
                     type="button"
-                    className="short-action-btn"
-                    onClick={() => navigate(`/user/news/${item.id}`)}
+                    className={`short-action-btn ${stat.liked ? 'is-liked' : ''}`}
+                    aria-pressed={Boolean(stat.liked)}
+                    onClick={() => toggleLike(item.id)}
                   >
-                    <span className="short-action-circle">👁</span>
-                    <small>{item.views || 0}</small>
+                    <span className="short-action-circle">{stat.liked ? '♥' : '♡'}</span>
+                    <small>{compactCount(stat.likes)}</small>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="short-action-btn"
+                    onClick={() => setSheet({ kind: 'comments', item })}
+                  >
+                    <span className="short-action-circle">💬</span>
+                    <small>{compactCount(stat.comments)}</small>
                   </button>
 
                   <button
@@ -191,7 +215,7 @@ function ShortsScreen() {
                     onClick={(e) => handleShare(e, item)}
                   >
                     <span className="short-action-circle">↗</span>
-                    <small>Share</small>
+                    <small>{stat.shares ? compactCount(stat.shares) : 'Share'}</small>
                   </button>
 
                   <button
@@ -200,7 +224,7 @@ function ShortsScreen() {
                     onClick={() => navigate(`/user/news/${item.id}`)}
                   >
                     <span className="short-action-circle">📄</span>
-                    <small>Read</small>
+                    <small>👁 {compactCount(stat.views)}</small>
                   </button>
                 </div>
 
@@ -227,6 +251,18 @@ function ShortsScreen() {
             )
           })}
         </div>
+      )}
+
+      {sheet?.kind === 'comments' && (
+        <CommentsSheet
+          articleId={sheet.item.id}
+          onClose={() => setSheet(null)}
+          onCount={(comments) => patch(sheet.item.id, { comments })}
+          requireLogin={requireLogin}
+        />
+      )}
+      {sheet?.kind === 'share' && (
+        <ShareSheet article={sheet.item} onClose={() => setSheet(null)} onShared={(shares) => patch(sheet.item.id, { shares })} />
       )}
 
       <BottomNav />

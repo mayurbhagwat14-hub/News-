@@ -64,7 +64,15 @@ export const newsApi = {
     return request(`/api/user/news?${params.toString()}`)
   },
   getArticle(id) {
-    return request(`/api/user/news/${encodeURIComponent(id)}`)
+    // Tokens (when logged in) let the server skip the uploader's own views when paying view earnings.
+    const userToken = localStorage.getItem('news.userToken')
+    const reporterToken = localStorage.getItem('news.reporterToken')
+    return request(`/api/user/news/${encodeURIComponent(id)}`, {
+      headers: {
+        ...(userToken && { Authorization: `Bearer ${userToken}` }),
+        ...(reporterToken && { 'X-Reporter-Token': reporterToken }),
+      },
+    })
   },
   getBookmarks() {
     return request('/api/user/bookmarks')

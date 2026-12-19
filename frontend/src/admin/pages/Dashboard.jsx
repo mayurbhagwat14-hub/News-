@@ -40,8 +40,7 @@ function Dashboard() {
     const reporters = (newsroom.reporters || []).filter(inZone)
     const users = (newsroom.users || []).filter(inZone)
     const submissions = (newsroom.submissions || []).filter(inZone)
-    const payments = newsroom.payments || []
-    const sum = (status) => payments.filter((p) => p.status === status).reduce((t, p) => t + Number(p.amount || 0), 0)
+    const withdrawals = newsroom.withdrawalTotals || { paid: {}, pending: {} }
     return {
       reporters,
       users,
@@ -53,8 +52,9 @@ function Dashboard() {
       activeReporters: reporters.filter((r) => r.status === 'approved').length,
       userKycPending: users.filter((u) => u.kycStatus === 'pending').length,
       verifiedUsers: users.filter((u) => u.kycStatus === 'verified').length,
-      paid: sum('paid'),
-      unpaid: sum('pending'),
+      paid: withdrawals.paid.amount || 0,
+      unpaid: withdrawals.pending.amount || 0,
+      unpaidCount: withdrawals.pending.count || 0,
       zones: newsroom.zones || [],
       activeZones: (newsroom.zones || []).filter((z) => z.isActive !== false).length,
       epapers: (newsroom.epapers || []).length,
@@ -74,8 +74,8 @@ function Dashboard() {
     { title: 'Reporter requests pending', value: data.reporterRequests.length, helper: 'KYC / ID awaiting approval', icon: 'user', tone: 'orange', path: '/admin/reporters' },
     { title: 'Total users', value: data.users.length, helper: `${data.verifiedUsers} KYC verified`, icon: 'user', tone: 'sky', path: '/admin/users' },
     { title: 'User KYC pending', value: data.userKycPending, helper: 'Awaiting verification', icon: 'shield', tone: 'yellow', path: '/admin/users' },
-    { title: 'Paid to reporters', value: rupees(data.paid), helper: 'Total payouts completed', icon: 'rupee', tone: 'teal', path: '/admin/payments' },
-    { title: 'Payments pending', value: rupees(data.unpaid), helper: 'Yet to be paid out', icon: 'rupee', tone: 'rose', path: '/admin/payments' },
+    { title: 'Paid out', value: rupees(data.paid), helper: 'Withdrawals paid to users & reporters', icon: 'rupee', tone: 'teal', path: '/admin/payments' },
+    { title: 'Withdrawals pending', value: rupees(data.unpaid), helper: `${data.unpaidCount} request(s) waiting`, icon: 'rupee', tone: 'rose', path: '/admin/payments' },
     { title: 'Active zones', value: `${data.activeZones}/${data.zones.length}`, helper: 'Service areas live', icon: 'pin', tone: 'violet', path: '/admin/zones' },
     { title: 'E-paper editions', value: data.epapers, helper: 'Published editions', icon: 'paper', tone: 'slate', path: '/admin/epaper' },
     { title: 'Active languages', value: `${stats.enabledLanguagesCount}/${stats.totalLanguagesCount}`, helper: 'Shown in the app', icon: 'globe', tone: 'cyan', path: '/admin/languages' },

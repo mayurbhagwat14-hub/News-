@@ -58,17 +58,43 @@
 .sn-media-error { color: #b00713 !important; font-weight: 600 !important; }
 
 /* Several photos (MultiPhotoPicker) */
-.mp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
-.mp-item { position: relative; margin: 0; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: #eef2f9; border: 2px solid transparent; }
+.mp-box { position: relative; border-radius: 12px; transition: background 0.15s, box-shadow 0.15s; }
+.mp-box.is-dropping { background: #eef3ff; box-shadow: 0 0 0 2px #0645d8; }
+.mp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.mp-item { position: relative; margin: 0; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #eef2f9; border: 2px solid transparent; cursor: grab; }
 .mp-item.is-cover { border-color: #0645d8; }
+.mp-item.is-dragging { opacity: 0.4; }
 .mp-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.mp-cover { position: absolute; top: 6px; left: 6px; padding: 2px 8px; border-radius: 999px; background: #0645d8; color: #fff; font-size: 0.68rem; font-weight: 700; }
-.mp-actions { position: absolute; right: 4px; bottom: 4px; display: flex; gap: 4px; }
-.mp-actions button { width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.92); color: #0645d8; font-weight: 700; cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); }
+.mp-num { position: absolute; top: 6px; left: 6px; min-width: 22px; padding: 2px 8px; border-radius: 999px; background: rgba(8, 28, 75, 0.75); color: #fff; font-size: 0.7rem; font-weight: 700; text-align: center; }
+.mp-item.is-cover .mp-num { background: #0645d8; }
+.mp-actions { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; }
+.mp-actions button { width: 28px; height: 28px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.95); color: #0645d8; font-weight: 700; cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
 .mp-actions button.is-danger { color: #e50918; }
-.mp-uploading { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 10px; border: 1px dashed #b8c8e6; }
-.mp-uploading .sn-upload-bar { margin: 0; }
-.mp-uploading small { font-size: 0.72rem; color: #33415c; font-weight: 600; }
+.mp-uploading { cursor: default; }
+.mp-uploading img { opacity: 0.45; filter: blur(1px); }
+.mp-progress { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 4px; }
+.mp-progress .sn-upload-bar { margin: 0; background: rgba(255, 255, 255, 0.8); }
+.mp-progress small { font-size: 0.72rem; color: #081c4b; font-weight: 700; }
+.mp-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  aspect-ratio: 1;
+  border: 2px dashed #b8c8e6;
+  border-radius: 12px;
+  background: #f7faff;
+  color: #0645d8;
+  font-family: inherit;
+  cursor: pointer;
+}
+.mp-add:hover:not(:disabled) { border-color: #0645d8; background: #eef3ff; }
+.mp-add:disabled { opacity: 0.5; cursor: wait; }
+.mp-add b { font-size: 1.8rem; line-height: 1; }
+.mp-add span { font-size: 0.85rem; font-weight: 700; }
+.mp-add small { font-size: 0.7rem; color: #5b6d8c; font-weight: 600; }
+.mp-help { color: #5b6d8c; font-size: 0.76rem; }
 .mp-link { display: flex; gap: 6px; }
 .mp-link input { flex: 1; min-width: 0; padding: 9px 10px; border: 1px solid #d7e2f3; border-radius: 8px; font-size: 0.86rem; }
 .mp-link button { padding: 0 14px; border: 1px solid #0645d8; border-radius: 8px; background: #fff; color: #0645d8; font-weight: 700; cursor: pointer; }

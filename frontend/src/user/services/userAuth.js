@@ -53,4 +53,6 @@ export const userAuthApi = {
   getWallet: () => request('/wallet', { auth: true }),
   withdraw: (amount) => request('/wallet/withdraw', { method: 'POST', body: { amount }, auth: true }),
   uploadMedia: (file, onProgress) => uploadMedia('/api/user/uploads', userSession.token(), file, onProgress),
+  getProfileRequest: () => request('/auth/profile-request', { auth: true }),
+  requestProfileUpdate: (formData) => request('/auth/profile-request', { method: 'POST', body: formData, auth: true }),
 }

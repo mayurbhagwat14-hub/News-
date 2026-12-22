@@ -11,6 +11,8 @@ router.get("/dashboard", c.requireReporter, c.getDashboard);
 router.post("/news", c.requireReporter, c.submitNews);
 router.post("/uploads", c.requireReporter, uploadMedia);
 router.post("/kyc", c.requireReporter, kycUpload, c.resubmitKyc);
+router.get("/profile-request", c.requireReporter, c.getProfileRequest);
+router.post("/profile-request", c.requireReporter, kycUpload, c.requestProfileUpdate);
 router.get("/wallet", c.requireReporter, c.getWallet);
 router.post("/wallet/withdraw", c.requireReporter, c.withdraw);
 

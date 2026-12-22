@@ -113,6 +113,16 @@ export const adminApi = {
       body: JSON.stringify({ action, note }),
     })
   },
+  getProfileRequests(status = 'pending') {
+    const qs = status ? `?status=${encodeURIComponent(status)}` : ''
+    return request(`/api/admin/profile-requests${qs}`)
+  },
+  reviewProfileRequest(id, action, note = '') {
+    return request(`/api/admin/profile-requests/${encodeURIComponent(id)}/review`, {
+      method: 'PUT',
+      body: JSON.stringify({ action, note }),
+    })
+  },
 
   // ----- Wallet: earning rates, withdrawal requests, balances (type = 'user' | 'reporter') -----
   getWalletSettings() {

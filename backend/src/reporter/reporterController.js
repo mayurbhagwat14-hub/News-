@@ -5,6 +5,7 @@ const { text } = require("../shared/validate");
 const { createSubmission } = require("../shared/submission");
 const { readKyc, discardUploads, maskedKyc } = require("../shared/kyc");
 const { findActiveZone } = require("../shared/zoneGeo");
+const { getLatestProfileRequest, submitProfileUpdate } = require("../shared/profileUpdate");
 const wallet = require("../shared/wallet");
 
 const sha256 = (value) => crypto.createHash("sha256").update(value).digest("hex");
@@ -166,4 +167,44 @@ async function withdraw(req, res) {
   res.status(201).json(result);
 }
 
-module.exports = { getWallet, withdraw, resubmitKyc, register, login, requireReporter, getDashboard, submitNews, publicReporter };
+async function getProfileRequest(req, res) {
+  const [request, zone] = await Promise.all([
+    getLatestProfileRequest("reporter", req.reporter.id),
+    store.findOne("zones", { id: req.reporter.zoneId || "" }),
+  ]);
+  const p = req.reporter.kyc?.personal || {};
+  const b = req.reporter.kyc?.bank || {};
+  const d = req.reporter.kyc?.documents || {};
+  res.json({
+    request,
+    profile: {
+      name: req.reporter.name || "",
+      phone: req.reporter.phone || "",
+      zoneId: req.reporter.zoneId || "",
+      zoneName: zone?.name || "",
+      kycStatus: req.reporter.kycStatus || "not_submitted",
+      fullName: p.fullName || req.reporter.name || "",
+      dob: p.dob || "",
+      email: p.email || req.reporter.email || "",
+      address: p.address || "",
+      city: p.city || req.reporter.district || "",
+      state: p.state || req.reporter.state || "",
+      pincode: p.pincode || "",
+      aadhaarNumber: d.aadhaarNumber || "",
+      panNumber: d.panNumber || "",
+      accountHolderName: b.accountHolderName || "",
+      accountNumber: b.accountNumber || "",
+      ifscCode: b.ifscCode || "",
+      bankName: b.bankName || "",
+      accountType: b.accountType || "savings",
+    },
+  });
+}
+
+async function requestProfileUpdate(req, res) {
+  const result = await submitProfileUpdate("reporter", req.reporter, req);
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  res.status(201).json(result);
+}
+
+module.exports = { getWallet, withdraw, resubmitKyc, getProfileRequest, requestProfileUpdate, register, login, requireReporter, getDashboard, submitNews, publicReporter };

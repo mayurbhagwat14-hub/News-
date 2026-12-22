@@ -97,7 +97,8 @@ function ShortsScreen() {
           onClick={() => setMuted((m) => !m)}
           aria-label={muted ? 'Unmute' : 'Mute'}
         >
-          {muted ? '🔇 Muted' : '🔊 Sound'}
+          <i className={`fi ${muted ? 'fi-rr-volume-mute' : 'fi-rr-volume'}`} style={{ marginRight: 5 }} aria-hidden="true" />
+          {muted ? 'Muted' : 'Sound'}
         </button>
       </header>
 
@@ -185,7 +186,9 @@ function ShortsScreen() {
                     aria-pressed={Boolean(stat.liked)}
                     onClick={() => toggleLike(item.id)}
                   >
-                    <span className="short-action-circle">{stat.liked ? '♥' : '♡'}</span>
+                    <span className="short-action-circle">
+                      <i className={`fi ${stat.liked ? 'fi-sr-heart' : 'fi-rr-heart'}`} />
+                    </span>
                     <small>{compactCount(stat.likes)}</small>
                   </button>
 
@@ -194,7 +197,7 @@ function ShortsScreen() {
                     className="short-action-btn"
                     onClick={() => setSheet({ kind: 'comments', item })}
                   >
-                    <span className="short-action-circle">💬</span>
+                    <span className="short-action-circle"><i className="fi fi-rr-comment-alt" /></span>
                     <small>{compactCount(stat.comments)}</small>
                   </button>
 
@@ -204,7 +207,7 @@ function ShortsScreen() {
                     onClick={(e) => handleBookmark(e, item.id)}
                   >
                     <span className="short-action-circle">
-                      {item.isBookmarked ? '★' : '☆'}
+                      <i className={`fi ${item.isBookmarked ? 'fi-sr-bookmark' : 'fi-rr-bookmark'}`} />
                     </span>
                     <small>{item.isBookmarked ? 'Saved' : 'Save'}</small>
                   </button>
@@ -214,7 +217,7 @@ function ShortsScreen() {
                     className="short-action-btn"
                     onClick={(e) => handleShare(e, item)}
                   >
-                    <span className="short-action-circle">↗</span>
+                    <span className="short-action-circle"><i className="fi fi-rr-share" /></span>
                     <small>{stat.shares ? compactCount(stat.shares) : 'Share'}</small>
                   </button>
 
@@ -223,8 +226,8 @@ function ShortsScreen() {
                     className="short-action-btn"
                     onClick={() => navigate(`/user/news/${item.id}`)}
                   >
-                    <span className="short-action-circle">📄</span>
-                    <small>👁 {compactCount(stat.views)}</small>
+                    <span className="short-action-circle"><i className="fi fi-rr-document" /></span>
+                    <small>{compactCount(stat.views)} views</small>
                   </button>
                 </div>
 
@@ -233,7 +236,8 @@ function ShortsScreen() {
                   <div className="short-badges">
                     <span className="short-cat-pill">{item.categoryLabel}</span>
                     <span className="short-loc-pill">
-                      📍 {item.city || item.location}
+                      <i className="fi fi-rr-marker" style={{ marginRight: 4 }} aria-hidden="true" />
+                      {item.city || item.location}
                     </span>
                   </div>
                   <h2

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import KycStatusCard from '../shared/kyc/KycStatusCard'
 import KycWizard from '../shared/kyc/KycWizard'
 import SendNewsForm from '../shared/SendNewsForm'
+import WalletView from '../shared/wallet/WalletView'
 import PortalPage from './components/PortalPage'
 import { savedZone } from './services/zoneApi'
 import { userAuthApi, userSession } from './services/userAuth'
@@ -71,10 +72,13 @@ function SendNewsScreen() {
           <KycStatusCard status={user.kycStatus} summary={user.kycSummary} />
           <div className="sn-tabs" role="tablist">
             <button type="button" role="tab" aria-selected={tab === 'send'} className={tab === 'send' ? 'is-active' : ''} onClick={() => setTab('send')}>
-              ✍️ Send News
+              Send News
             </button>
             <button type="button" role="tab" aria-selected={tab === 'mine'} className={tab === 'mine' ? 'is-active' : ''} onClick={() => setTab('mine')}>
-              🗂️ My News <span className="sn-count">{submissions.length}</span>
+              My News <span className="sn-count">{submissions.length}</span>
+            </button>
+            <button type="button" role="tab" aria-selected={tab === 'wallet'} className={tab === 'wallet' ? 'is-active' : ''} onClick={() => setTab('wallet')}>
+              Wallet
             </button>
           </div>
 
@@ -90,7 +94,7 @@ function SendNewsScreen() {
           {tab === 'mine' &&
             (submissions.length === 0 ? (
               <div className="sn-empty">
-                <span aria-hidden="true">📭</span>
+                <i className="fi fi-rr-document" style={{ fontSize: 24, color: '#64748b' }} aria-hidden="true" />
                 <strong>No news sent yet</strong>
                 <p>News you send will show up here with its review status.</p>
                 <button type="button" className="portal-btn" onClick={() => setTab('send')}>Send your first news</button>
@@ -107,6 +111,17 @@ function SendNewsScreen() {
                 </div>
               ))
             ))}
+
+          {tab === 'wallet' && (
+            <WalletView
+              api={userAuthApi}
+              kycPath="/user/send-news"
+              onAuthError={() => {
+                userSession.clear()
+                navigate('/user/login', { replace: true, state: { from: '/user/send-news' } })
+              }}
+            />
+          )}
         </>
       )}
     </PortalPage>

@@ -42,6 +42,8 @@ router.put("/people/:kind/:id/kyc", people.reviewKyc);
 router.put("/people/:kind/:id/status", people.setStatus);
 router.put("/people/:kind/:id/zone", people.setZone);
 router.get("/kyc-files/:name", people.getKycFile);
+router.get("/profile-requests", people.listProfileRequests);
+router.put("/profile-requests/:id/review", people.handleProfileRequestReview);
 
 router.put("/submissions/:id/review", newsroom.reviewSubmission);
 router.get("/wallet/settings", wallet.getSettings);

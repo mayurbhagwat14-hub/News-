@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import ProfileEditModal from '../shared/ProfileEditModal'
 import BottomNav from './components/BottomNav'
 import { newsApi } from './services/newsApi'
 import { userAuthApi, userSession } from './services/userAuth'
@@ -30,6 +31,15 @@ function ProfileScreen() {
   })
   const [activeModal, setActiveModal] = useState(null)
   const [user, setUser] = useState(() => userSession.user())
+  const [userProfile, setUserProfile] = useState(null)
+  const [editingProfile, setEditingProfile] = useState(false)
+
+  const loadProfileRequest = useCallback(() => {
+    userAuthApi
+      .getProfileRequest()
+      .then((res) => setUserProfile(res))
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     userAuthApi
@@ -59,7 +69,9 @@ function ProfileScreen() {
       .getCategories()
       .then((res) => setCategories(res.mainCategories || []))
       .catch(() => {})
-  }, [])
+
+    loadProfileRequest()
+  }, [loadProfileRequest])
 
   const toggleTheme = () => {
     const next = theme === 'Light' ? 'Dark' : 'Light'
@@ -111,6 +123,28 @@ function ProfileScreen() {
             </button>
           </div>
         )}
+
+        <button
+          type="button"
+          className="profile-row"
+          disabled={userProfile?.request?.status === 'pending'}
+          onClick={() => setEditingProfile(true)}
+        >
+          <span className="profile-row-icon">
+            <i className="fi fi-rr-user-pen" style={{ fontSize: 19 }} />
+          </span>
+          <span className="profile-row-text">
+            <strong>Edit Information &amp; KYC</strong>
+            <small>
+              {userProfile?.request?.status === 'pending'
+                ? 'Update request pending admin approval'
+                : userProfile?.request?.status === 'rejected'
+                  ? `Rejected: ${userProfile.request.adminNote || 'Tap to update again'}`
+                  : 'Update name, address, Aadhaar, PAN & bank'}
+            </small>
+          </span>
+          <ChevronRight />
+        </button>
 
         {/* Saved Articles */}
         <button
@@ -342,6 +376,17 @@ function ProfileScreen() {
             )}
           </div>
         </div>
+      )}
+
+      {editingProfile && userProfile?.profile && (
+        <ProfileEditModal
+          profile={userProfile.profile}
+          onSubmit={async (fd) => {
+            await userAuthApi.requestProfileUpdate(fd)
+            loadProfileRequest()
+          }}
+          onClose={() => setEditingProfile(false)}
+        />
       )}
 
       <BottomNav />

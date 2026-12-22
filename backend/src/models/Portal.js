@@ -111,4 +111,13 @@ module.exports = {
   }),
   epapers: define("Epaper", { title: String, date: String, pdfUrl: String }),
   messages: define("ContactMessage", { name: String, contact: String, message: String }),
+  profileRequests: define("ProfileRequest", {
+    ownerType: { type: String, index: true }, // "user" | "reporter"
+    ownerId: { type: String, index: true },
+    ownerName: String,
+    status: { type: String, default: "pending", index: true }, // pending | approved | rejected
+    changes: mongoose.Schema.Types.Mixed,
+    adminNote: String,
+    reviewedAt: String,
+  }),
 };

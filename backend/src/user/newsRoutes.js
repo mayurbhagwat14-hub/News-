@@ -30,6 +30,8 @@ router.get("/auth/me", auth.requireUser, auth.getMe);
 router.post("/auth/logout", auth.requireUser, auth.logout);
 router.post("/auth/zone", auth.requireUser, auth.setZone);
 router.post("/auth/kyc", auth.requireUser, kycUpload, auth.submitKyc);
+router.get("/auth/profile-request", auth.requireUser, auth.getProfileRequest);
+router.post("/auth/profile-request", auth.requireUser, kycUpload, auth.requestProfileUpdate);
 router.get("/submissions", auth.requireUser, auth.mySubmissions);
 router.post("/submissions", auth.requireUser, auth.submitNews);
 router.post("/uploads", auth.requireUser, uploadMedia);

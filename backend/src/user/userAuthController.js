@@ -7,6 +7,7 @@ const { text } = require("../shared/validate");
 const { readKyc, discardUploads, maskedKyc } = require("../shared/kyc");
 const { findActiveZone } = require("../shared/zoneGeo");
 const { createSubmission } = require("../shared/submission");
+const { getLatestProfileRequest, submitProfileUpdate } = require("../shared/profileUpdate");
 const wallet = require("../shared/wallet");
 
 const OTP_TTL_MS = 5 * 60 * 1000;
@@ -179,6 +180,46 @@ async function withdraw(req, res) {
   res.status(201).json(result);
 }
 
+async function getProfileRequest(req, res) {
+  const [request, zone] = await Promise.all([
+    getLatestProfileRequest("user", req.user.id),
+    store.findOne("zones", { id: req.user.zoneId || "" }),
+  ]);
+  const p = req.user.kyc?.personal || {};
+  const b = req.user.kyc?.bank || {};
+  const d = req.user.kyc?.documents || {};
+  res.json({
+    request,
+    profile: {
+      name: req.user.name || "",
+      phone: req.user.phone || "",
+      zoneId: req.user.zoneId || "",
+      zoneName: zone?.name || "",
+      kycStatus: req.user.kycStatus || "not_submitted",
+      fullName: p.fullName || req.user.name || "",
+      dob: p.dob || "",
+      email: p.email || "",
+      address: p.address || "",
+      city: p.city || "",
+      state: p.state || "",
+      pincode: p.pincode || "",
+      aadhaarNumber: d.aadhaarNumber || "",
+      panNumber: d.panNumber || "",
+      accountHolderName: b.accountHolderName || "",
+      accountNumber: b.accountNumber || "",
+      ifscCode: b.ifscCode || "",
+      bankName: b.bankName || "",
+      accountType: b.accountType || "savings",
+    },
+  });
+}
+
+async function requestProfileUpdate(req, res) {
+  const result = await submitProfileUpdate("user", req.user, req);
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  res.status(201).json(result);
+}
+
 async function logout(req, res) {
   await store.update("users", req.user.id, { sessionHash: "" });
   res.json({ ok: true });
@@ -196,5 +237,7 @@ module.exports = {
   mySubmissions,
   getWallet,
   withdraw,
+  getProfileRequest,
+  requestProfileUpdate,
   publicUser,
 };

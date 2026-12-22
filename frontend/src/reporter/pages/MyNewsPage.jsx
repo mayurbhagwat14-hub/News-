@@ -34,12 +34,12 @@ function MyNewsPage({ data }) {
 
       {shown.length === 0 ? (
         <EmptyState
-          icon="📰"
+          icon={<i className="fi fi-rr-document" style={{ fontSize: 20, lineHeight: 1 }} />}
           title={news.length === 0 ? 'No news yet' : 'Nothing here'}
           text={news.length === 0 ? 'Stories you upload will show up here with their status.' : 'No news with this status.'}
         >
           {news.length === 0 && reporter.status === 'approved' && (
-            <Link to="/reporter/upload" className="portal-btn">Upload your first news</Link>
+            <Link to="/reporter/upload" className="rp-empty-btn">Upload news</Link>
           )}
         </EmptyState>
       ) : (

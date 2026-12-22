@@ -1,335 +1,459 @@
-import { useState } from 'react'
-import MediaPicker from './media/MediaPicker'
-import RegionFields from '../user/components/RegionFields'
+import { useEffect, useState } from 'react'
+import { RegionSelect, SocialLinksField } from '../admin/pages/NewsFormFields'
+import '../admin/pages/newsForm.css'
 import { LANGUAGES, getSavedLanguage } from '../user/config/languages'
+import { newsApi } from '../user/services/newsApi'
 import { portalApi } from '../user/services/portalApi'
+import MediaPicker from './media/MediaPicker'
+import MultiPhotoPicker from './media/MultiPhotoPicker'
+import './newsUploadForm.css'
 
-// Same ids as backend/src/shared/categories.js
-const CATEGORIES = [
-  { id: 'state', icon: '🏛️', label: 'State' },
-  { id: 'local', icon: '🏘️', label: 'City / Local' },
-  { id: 'national', icon: '🇮🇳', label: 'National' },
-  { id: 'world', icon: '🌍', label: 'International' },
-  { id: 'politics', icon: '🗳️', label: 'Political' },
-  { id: 'election', icon: '✅', label: 'Election' },
-  { id: 'crime', icon: '🚨', label: 'Crime' },
-  { id: 'accident', icon: '🚑', label: 'Accident' },
-  { id: 'business', icon: '💼', label: 'Business' },
-  { id: 'agriculture', icon: '🌾', label: 'Agriculture' },
-  { id: 'jobs', icon: '🎓', label: 'Jobs & Education' },
-  { id: 'weather', icon: '🌦️', label: 'Weather' },
-  { id: 'sports', icon: '🏅', label: 'Sports' },
-  { id: 'cricket', icon: '🏏', label: 'Cricket' },
-  { id: 'health', icon: '🩺', label: 'Health' },
-  { id: 'lifestyle', icon: '🧘', label: 'Lifestyle' },
-  { id: 'religion', icon: '🛕', label: 'Religion' },
-  { id: 'entertainment', icon: '🎬', label: 'Entertainment' },
-  { id: 'technology', icon: '💻', label: 'Technology' },
-  { id: 'auto', icon: '🚗', label: 'Auto' },
+export const IMAGE_PRESETS = [
+  { label: 'Supreme Court', value: '/images/news/supreme-court.svg' },
+  { label: 'India Gate', value: '/images/news/india-gate.svg' },
+  { label: 'Parliament Briefing', value: '/images/news/parliament-briefing.svg' },
+  { label: 'Global Summit', value: '/images/news/global-summit.svg' },
+  { label: 'Markets Rally', value: '/images/news/markets-rally.svg' },
+  { label: 'AI Chip', value: '/images/news/ai-chip.svg' },
+  { label: 'Cricket Stadium', value: '/images/news/cricket-stadium.svg' },
+  { label: 'Cinema Stage', value: '/images/news/cinema-stage.svg' },
 ]
 
-const SOURCES = [
-  ['eyewitness', 'I saw it myself'],
-  ['official', 'Government / official'],
-  ['police', 'Police'],
-  ['hospital', 'Hospital / doctor'],
-  ['press-release', 'Press release'],
-  ['social-media', 'Social media'],
-  ['other', 'Other'],
-]
-
-const SUMMARY_MAX = 300
-// Local date (yyyy-mm-dd), not UTC.
-const today = () => {
-  const d = new Date()
-  d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
-  return d.toISOString().slice(0, 10)
+export const EMPTY_NEWS_FORM = {
+  title: '',
+  summary: '',
+  description: '',
+  mainCategory: 'news',
+  filterCategory: 'national',
+  categoryLabel: 'India',
+  imageUrl: '/images/news/supreme-court.svg',
+  images: [],
+  author: 'News Desk',
+  language: 'en',
+  state: 'Delhi',
+  district: 'New Delhi',
+  city: 'New Delhi',
+  latitude: 28.6139,
+  longitude: 77.209,
+  isFeatured: false,
+  isBreaking: false,
+  isTopHeadline: true,
+  isTrending: false,
+  hasVideo: false,
+  videoUrl: '',
+  contentType: 'article',
+  socialLinks: [],
+  zoneId: 'auto',
+  declared: false,
 }
 
-const TYPES = [
-  { id: 'article', icon: '📰', label: 'Article', hint: 'Written news' },
-  { id: 'video', icon: '🎬', label: 'Video', hint: 'With a video' },
-  { id: 'story', icon: '📸', label: 'Story', hint: 'Photo story' },
-]
+/**
+ * Unified News Upload Form shared by Admin, User, and Reporter.
+ * `mode`: 'admin' (direct publish/edit) | 'submission' (sent for admin approval).
+ */
+function SendNewsForm({
+  mode = 'submission',
+  reporter = {},
+  initialValues = null,
+  languages: propLanguages = null,
+  zones = [],
+  submitLabel,
+  onSent,
+  onSubmit = portalApi.submitNews,
+  onUpload = portalApi.uploadMedia,
+}) {
+  const isAdmin = mode === 'admin'
 
-const TITLE_MAX = 200
-
-/** News form shared by reporters and users. `onSubmit` / `onUpload` default to the reporter API. */
-function SendNewsForm({ reporter, onSent, onSubmit = portalApi.submitNews, onUpload = portalApi.uploadMedia }) {
-  const empty = () => ({
-    contentType: 'article',
-    priority: 'normal',
-    filterCategory: 'state',
-    language: getSavedLanguage(),
-    state: reporter.state || '',
-    district: reporter.district || '',
-    place: '',
-    locality: '',
-    pincode: '',
-    eventDate: today(),
-    eventTime: '',
-    title: '',
-    summary: '',
-    description: '',
-    tags: '',
-    source: 'eyewitness',
-    sourceName: '',
-    imageUrl: '',
-    imageCaption: '',
-    videoUrl: '',
-    declared: false,
+  const buildEmpty = () => ({
+    ...EMPTY_NEWS_FORM,
+    language: isAdmin ? 'en' : getSavedLanguage(),
+    state: reporter?.state || (isAdmin ? 'Delhi' : ''),
+    district: reporter?.district || (isAdmin ? 'New Delhi' : ''),
+    city: reporter?.city || reporter?.district || (isAdmin ? 'New Delhi' : ''),
   })
-  const [form, setForm] = useState(empty)
+
+  const [form, setForm] = useState(() => (initialValues ? { ...buildEmpty(), ...initialValues } : buildEmpty()))
+  const [placeQuery, setPlaceQuery] = useState('')
+  const [placeResults, setPlaceResults] = useState([])
+  const [searchingPlace, setSearchingPlace] = useState(false)
   const [busy, setBusy] = useState(false)
   const [uploading, setUploading] = useState(0)
   const [notice, setNotice] = useState(null)
-  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
-  const setField = (key) => (value) => setForm((f) => ({ ...f, [key]: value }))
-  const trackUpload = (started) => setUploading((n) => n + (started ? 1 : -1))
-  const isVideo = form.contentType === 'video'
-  const words = form.description.trim() ? form.description.trim().split(/\s+/).length : 0
-  const tagList = form.tags.split(',').map((t) => t.trim().replace(/^#/, '')).filter(Boolean)
 
-  const fail = (text) => {
-    setNotice({ text, error: true })
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+  useEffect(() => {
+    if (initialValues) {
+      setForm((prev) => ({ ...prev, ...initialValues }))
+    }
+  }, [initialValues])
+
+  const languageOptions = propLanguages && propLanguages.length > 0 ? propLanguages : LANGUAGES
+  const onUploadBusy = (started) => setUploading((n) => n + (started ? 1 : -1))
+
+  const handlePlaceSearch = async () => {
+    if (!placeQuery.trim()) return
+    setSearchingPlace(true)
+    try {
+      const res = await newsApi.searchPlaces(placeQuery.trim())
+      setPlaceResults(res.places || [])
+    } catch (err) {
+      setNotice({ text: err.message || 'Map lookup failed.', error: true })
+    } finally {
+      setSearchingPlace(false)
+    }
+  }
+
+  const handleSelectPlace = (place) => {
+    setForm((prev) => ({
+      ...prev,
+      city: place.city || prev.city,
+      state: place.state || prev.state,
+      district: prev.district || place.city || '',
+      latitude: place.latitude ?? null,
+      longitude: place.longitude ?? null,
+    }))
+    setPlaceResults([])
+    setPlaceQuery(`${place.city}${place.state ? `, ${place.state}` : ''}`)
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (uploading) return
-    if (!form.state || !form.district) return fail('Please select the state and district where it happened.')
-    if (form.pincode && !/^\d{6}$/.test(form.pincode)) return fail('Pincode must be 6 digits.')
-    if (words < 20) return fail('News details are too short. Write at least 20 words.')
-    if (isVideo && !form.videoUrl) return fail('Video news needs a video. Pick one from your gallery or paste a link.')
-    if (form.contentType === 'story' && !form.imageUrl) return fail('Photo story needs a photo.')
-    if (!form.declared) return fail('Please tick the confirmation box at the end.')
+    if (uploading > 0) return
+
+    if (!isAdmin) {
+      if (!form.state || !form.district) {
+        return setNotice({ text: 'Please select State and District.', error: true })
+      }
+      if (form.contentType === 'video' && !form.videoUrl) {
+        return setNotice({ text: 'Video news needs a video.', error: true })
+      }
+      if (form.contentType === 'story' && form.images.length === 0 && !form.imageUrl) {
+        return setNotice({ text: 'Photo story needs at least one photo.', error: true })
+      }
+      if (!form.declared) {
+        return setNotice({ text: 'Please tick the confirmation box before sending.', error: true })
+      }
+    }
 
     setBusy(true)
     setNotice(null)
     try {
-      await onSubmit({ ...form, tags: tagList })
-      setForm(empty())
-      setNotice({ text: '✅ News sent! Admin will review it soon.' })
+      const payload = {
+        ...form,
+        imageUrl: form.images[0] || (isAdmin ? form.imageUrl : ''),
+        priority: form.isBreaking ? 'breaking' : 'normal',
+      }
+      await onSubmit(payload)
+      if (!initialValues) setForm(buildEmpty())
+      if (!isAdmin) {
+        setNotice({ text: 'News sent! It will appear on the app after Admin approval.' })
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' })
-      onSent()
+      onSent?.()
     } catch (err) {
-      fail(err.message)
+      setNotice({ text: err.message || 'Failed to submit news.', error: true })
     } finally {
       setBusy(false)
     }
   }
 
+  const btnText = submitLabel || (isAdmin ? 'Publish Article' : 'Send to Admin')
+
   return (
-    <form className="sn-form" onSubmit={handleSubmit}>
-      {notice && <p className={`portal-msg ${notice.error ? 'is-error' : ''}`}>{notice.text}</p>}
+    <form className="nuf-form" onSubmit={handleSubmit}>
+      {notice && (
+        <p className={`portal-msg ${notice.error ? 'is-error' : ''}`} role="status">
+          {notice.text}
+        </p>
+      )}
 
-      <section className="sn-section">
-        <h3 className="sn-section-title"><span>1</span> What kind of news?</h3>
-        <div className="sn-types" role="radiogroup" aria-label="News type">
-          {TYPES.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="radio"
-              aria-checked={form.contentType === t.id}
-              className={`sn-type ${form.contentType === t.id ? 'is-active' : ''}`}
-              onClick={() => setField('contentType')(t.id)}
-            >
-              <span className="sn-type-icon" aria-hidden="true">{t.icon}</span>
-              <strong>{t.label}</strong>
-              <small>{t.hint}</small>
-            </button>
-          ))}
-        </div>
-        <label className={`sn-breaking ${form.priority === 'breaking' ? 'is-on' : ''}`}>
-          <input
-            type="checkbox"
-            checked={form.priority === 'breaking'}
-            onChange={(e) => setField('priority')(e.target.checked ? 'breaking' : 'normal')}
-          />
-          <span aria-hidden="true">⚡</span>
-          <div>
-            <strong>Breaking news</strong>
-            <small>Urgent, happening right now. Admin may send it as an alert.</small>
-          </div>
-        </label>
-      </section>
+      <label className="field">
+        <span>Headline</span>
+        <input
+          type="text"
+          required
+          maxLength={200}
+          value={form.title}
+          onChange={(e) => setForm({ ...form, title: e.target.value })}
+          placeholder="Enter news headline..."
+        />
+      </label>
 
-      <section className="sn-section">
-        <h3 className="sn-section-title"><span>2</span> Category</h3>
-        <div className="sn-cats" role="radiogroup" aria-label="Category">
-          {CATEGORIES.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              role="radio"
-              aria-checked={form.filterCategory === c.id}
-              className={`sn-cat ${form.filterCategory === c.id ? 'is-active' : ''}`}
-              onClick={() => setField('filterCategory')(c.id)}
-            >
-              <span aria-hidden="true">{c.icon}</span>
-              {c.label}
-            </button>
-          ))}
-        </div>
-        <label className="portal-field">
-          <span>Language of the news</span>
-          <select value={form.language} onChange={set('language')}>
-            {LANGUAGES.map((l) => (
-              <option key={l.code} value={l.code}>{l.name}</option>
-            ))}
+      <label className="field">
+        <span>
+          Important line / highlight <small className="nf-hint">({form.summary.length}/300)</small>
+        </span>
+        <textarea
+          rows="2"
+          maxLength={300}
+          value={form.summary}
+          onChange={(e) => setForm({ ...form, summary: e.target.value })}
+          placeholder="One key line of the news..."
+        />
+      </label>
+
+      <label className="field">
+        <span>Description / Story Body</span>
+        <textarea
+          rows="6"
+          required
+          value={form.description}
+          onChange={(e) => setForm({ ...form, description: e.target.value })}
+          placeholder="Write the full article details..."
+        />
+      </label>
+
+      <div className="nuf-field-row">
+        <label className="field">
+          <span>Main Category</span>
+          <select
+            value={form.mainCategory}
+            onChange={(e) => setForm({ ...form, mainCategory: e.target.value })}
+          >
+            <option value="news">News</option>
+            <option value="my-places">My Places</option>
+            <option value="arts-entertainment">Arts &amp; Entertainment</option>
+            <option value="health-lifestyle">Health &amp; Lifestyle</option>
+            <option value="tech-auto">Tech &amp; Auto</option>
+            <option value="opinion">Opinion</option>
           </select>
         </label>
-      </section>
 
-      <section className="sn-section">
-        <h3 className="sn-section-title"><span>3</span> Where &amp; when?</h3>
-        <div className="sn-grid">
-          <RegionFields
-            state={form.state}
-            district={form.district}
-            onChange={(region) => setForm((f) => ({ ...f, ...region }))}
-          />
-        </div>
-        <div className="sn-grid">
-          <label className="portal-field">
-            <span>City / Town / Village</span>
-            <input value={form.place} onChange={set('place')} maxLength={80} placeholder="e.g. Mhow" />
-          </label>
-          <label className="portal-field">
-            <span>Pincode <small>(optional)</small></span>
+        <label className="field">
+          <span>Filter Tab</span>
+          <select
+            value={form.filterCategory}
+            onChange={(e) => setForm({ ...form, filterCategory: e.target.value })}
+          >
+            <option value="national">India / National</option>
+            <option value="state">State</option>
+            <option value="world">World</option>
+            <option value="business">Business</option>
+            <option value="politics">Politics</option>
+            <option value="sports">Sports</option>
+            <option value="technology">Technology</option>
+            <option value="election">Election</option>
+            <option value="crime">Crime</option>
+            <option value="cricket">Cricket</option>
+            <option value="entertainment">Entertainment</option>
+          </select>
+        </label>
+
+        {isAdmin && (
+          <label className="field">
+            <span>Badge Label</span>
             <input
-              value={form.pincode}
-              onChange={(e) => setField('pincode')(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              inputMode="numeric"
-              placeholder="452001"
+              type="text"
+              value={form.categoryLabel}
+              onChange={(e) => setForm({ ...form, categoryLabel: e.target.value })}
+              placeholder="India, State, Tech..."
             />
           </label>
-        </div>
-        <label className="portal-field">
-          <span>Area / Landmark <small>(optional)</small></span>
-          <input value={form.locality} onChange={set('locality')} maxLength={120} placeholder="e.g. Near bus stand, MG Road" />
-        </label>
-        <div className="sn-grid">
-          <label className="portal-field">
-            <span>Date</span>
-            <input type="date" value={form.eventDate} max={today()} onChange={set('eventDate')} />
-          </label>
-          <label className="portal-field">
-            <span>Time <small>(optional)</small></span>
-            <input type="time" value={form.eventTime} onChange={set('eventTime')} />
-          </label>
-        </div>
-      </section>
-
-      <section className="sn-section">
-        <h3 className="sn-section-title"><span>4</span> Tell the story</h3>
-        <label className="portal-field">
-          <span className="sn-label-row">
-            Headline <em>{form.title.length}/{TITLE_MAX}</em>
-          </span>
-          <input
-            required
-            maxLength={TITLE_MAX}
-            value={form.title}
-            onChange={set('title')}
-            placeholder="e.g. Heavy rain floods main market road"
-          />
-        </label>
-        <label className="portal-field">
-          <span className="sn-label-row">
-            Short summary <em>{form.summary.length}/{SUMMARY_MAX}</em>
-          </span>
-          <textarea
-            rows="2"
-            className="sn-short"
-            maxLength={SUMMARY_MAX}
-            value={form.summary}
-            onChange={set('summary')}
-            placeholder="One or two lines readers see first"
-          />
-        </label>
-        <label className="portal-field">
-          <span className="sn-label-row">
-            Full news details <em className={words < 20 ? 'sn-warn' : ''}>{words} words {words < 20 && '(min 20)'}</em>
-          </span>
-          <textarea
-            required
-            rows="7"
-            value={form.description}
-            onChange={set('description')}
-            placeholder={'What happened?\nWhen and where exactly?\nWho was involved? Any injuries or damage?\nWhat did officials or witnesses say?'}
-          />
-        </label>
-        <label className="portal-field">
-          <span>Tags <small>(comma separated, optional)</small></span>
-          <input value={form.tags} onChange={set('tags')} placeholder="rain, traffic, indore" />
-        </label>
-        {tagList.length > 0 && (
-          <div className="sn-tags">
-            {tagList.slice(0, 8).map((t) => <span key={t}>#{t}</span>)}
-          </div>
         )}
-      </section>
 
-      <section className="sn-section">
-        <h3 className="sn-section-title"><span>5</span> Source of information</h3>
-        <div className="sn-grid">
-          <label className="portal-field">
-            <span>How do you know?</span>
-            <select value={form.source} onChange={set('source')}>
-              {SOURCES.map(([id, label]) => (
-                <option key={id} value={id}>{label}</option>
+        <label className="field">
+          <span>News Type</span>
+          <select
+            value={form.contentType}
+            onChange={(e) => setForm({ ...form, contentType: e.target.value })}
+          >
+            <option value="article">Article News</option>
+            <option value="video">Video News</option>
+            <option value="story">Story News</option>
+          </select>
+        </label>
+      </div>
+
+      {/* Location (Map API State & City Lookup) */}
+      <div className="nuf-map-box">
+        <span className="nuf-map-title">Location (Map API State &amp; City Lookup)</span>
+        <div className="nuf-map-search-row">
+          <input
+            type="text"
+            value={placeQuery}
+            onChange={(e) => setPlaceQuery(e.target.value)}
+            placeholder="Search city or state on Map (e.g. Jaipur, Pune)..."
+          />
+          <button
+            type="button"
+            className="nuf-btn-secondary"
+            onClick={handlePlaceSearch}
+            disabled={searchingPlace}
+          >
+            {searchingPlace ? 'Searching...' : 'Find on Map'}
+          </button>
+        </div>
+
+        {placeResults.length > 0 && (
+          <ul className="nuf-place-results">
+            {placeResults.map((p, idx) => (
+              <li key={`${p.latitude}-${idx}`}>
+                <button type="button" onClick={() => handleSelectPlace(p)}>
+                  <strong>{p.city || p.state}</strong>
+                  <span>{p.displayName}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="nuf-field-row">
+          <RegionSelect
+            state={form.state}
+            district={form.district}
+            city={form.city}
+            onChange={(region) => setForm((prev) => ({ ...prev, ...region }))}
+          />
+        </div>
+
+        <div className="nuf-field-row">
+          {isAdmin && (
+            <label className="field">
+              <span>Author</span>
+              <input
+                type="text"
+                value={form.author}
+                onChange={(e) => setForm({ ...form, author: e.target.value })}
+                placeholder="News Desk"
+              />
+            </label>
+          )}
+          <label className="field">
+            <span>Language</span>
+            <select
+              value={form.language}
+              onChange={(e) => setForm({ ...form, language: e.target.value })}
+            >
+              {languageOptions.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.name} {l.nativeName ? `(${l.nativeName})` : ''}
+                </option>
               ))}
             </select>
           </label>
-          <label className="portal-field">
-            <span>Name <small>(optional)</small></span>
-            <input value={form.sourceName} onChange={set('sourceName')} maxLength={100} placeholder="e.g. SP Indore" />
+          {isAdmin && (
+            <label className="field">
+              <span>Zone</span>
+              <select value={form.zoneId} onChange={(e) => setForm({ ...form, zoneId: e.target.value })}>
+                <option value="auto">Auto (from map location)</option>
+                <option value="">No zone (all users)</option>
+                {zones.map((z) => (
+                  <option key={z.id} value={z.id}>{z.name}</option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      </div>
+
+      {/* Photo & Video */}
+      <div className="nuf-map-box">
+        <span className="nuf-map-title">Photo &amp; video</span>
+        <div className="nf-media-grid is-photos">
+          <div>
+            <MultiPhotoPicker
+              value={form.images}
+              onChange={(images) => setForm((prev) => ({ ...prev, images }))}
+              onUpload={onUpload}
+              onBusy={onUploadBusy}
+            />
+            {isAdmin && form.images.length === 0 && (
+              <label className="field nf-preset">
+                <span>No photo? Use a stock image</span>
+                <select value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}>
+                  {IMAGE_PRESETS.map((img) => (
+                    <option key={img.value} value={img.value}>{img.label}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          <MediaPicker
+            kind="video"
+            label="Video"
+            required={!isAdmin && form.contentType === 'video'}
+            value={form.videoUrl}
+            onChange={(url) => setForm((prev) => ({ ...prev, videoUrl: url, hasVideo: Boolean(url) }))}
+            onUpload={onUpload}
+            onBusy={onUploadBusy}
+          />
+        </div>
+      </div>
+
+      <SocialLinksField
+        links={form.socialLinks}
+        onChange={(socialLinks) => setForm((prev) => ({ ...prev, socialLinks }))}
+      />
+
+      {isAdmin ? (
+        <div className="nuf-toggle-row">
+          <label className="nuf-toggle-chip">
+            <input
+              type="checkbox"
+              checked={form.isBreaking}
+              onChange={(e) => setForm({ ...form, isBreaking: e.target.checked })}
+            />
+            Breaking News
+          </label>
+          <label className="nuf-toggle-chip">
+            <input
+              type="checkbox"
+              checked={form.isFeatured}
+              onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })}
+            />
+            Featured
+          </label>
+          <label className="nuf-toggle-chip">
+            <input
+              type="checkbox"
+              checked={form.isTopHeadline}
+              onChange={(e) => setForm({ ...form, isTopHeadline: e.target.checked })}
+            />
+            Top Headline
+          </label>
+          <label className="nuf-toggle-chip">
+            <input
+              type="checkbox"
+              checked={form.isTrending}
+              onChange={(e) => setForm({ ...form, isTrending: e.target.checked })}
+            />
+            Trending
+          </label>
+          <label className="nuf-toggle-chip">
+            <input
+              type="checkbox"
+              checked={form.hasVideo}
+              onChange={(e) => setForm({ ...form, hasVideo: e.target.checked })}
+            />
+            Has Video
           </label>
         </div>
-      </section>
-
-      <section className="sn-section">
-        <h3 className="sn-section-title"><span>6</span> Photo &amp; video</h3>
-        <MediaPicker
-          kind="image"
-          label="Photo"
-          required={form.contentType === 'story'}
-          value={form.imageUrl}
-          onChange={setField('imageUrl')}
-          onUpload={onUpload}
-          onBusy={trackUpload}
-        />
-        {form.imageUrl && (
-          <label className="portal-field">
-            <span>Photo caption <small>(optional)</small></span>
-            <input value={form.imageCaption} onChange={set('imageCaption')} maxLength={200} placeholder="What is in the photo?" />
+      ) : (
+        <>
+          <div className="nuf-toggle-row">
+            <label className="nuf-toggle-chip">
+              <input
+                type="checkbox"
+                checked={form.isBreaking}
+                onChange={(e) => setForm({ ...form, isBreaking: e.target.checked })}
+              />
+              ⚡ Breaking News
+            </label>
+          </div>
+          <label className="nuf-declare">
+            <input
+              type="checkbox"
+              checked={form.declared}
+              onChange={(e) => setForm({ ...form, declared: e.target.checked })}
+            />
+            <span>I confirm this news is true to my knowledge and I have the right to share these photos/videos.</span>
           </label>
-        )}
-        <MediaPicker
-          kind="video"
-          label="Video"
-          required={isVideo}
-          value={form.videoUrl}
-          onChange={setField('videoUrl')}
-          onUpload={onUpload}
-          onBusy={trackUpload}
-        />
-      </section>
+        </>
+      )}
 
-      <label className="sn-declare">
-        <input type="checkbox" checked={form.declared} onChange={(e) => setField('declared')(e.target.checked)} />
-        <span>I confirm this news is true to my knowledge and I have the right to share these photos/videos.</span>
-      </label>
-
-      <div className="sn-submit">
-        <button type="submit" className="portal-btn" disabled={busy || uploading > 0}>
-          {busy ? 'Sending...' : uploading ? 'Uploading...' : 'Send to Admin  ➜'}
-        </button>
-        <p>Admin checks every news before it goes live.</p>
-      </div>
+      <button type="submit" className="nuf-btn-primary" disabled={busy || uploading > 0}>
+        {busy ? 'Saving...' : uploading > 0 ? 'Uploading media...' : btnText}
+      </button>
+      {!isAdmin && <p className="nuf-note">Admin checks every news before it goes live on the app.</p>}
     </form>
   )
 }

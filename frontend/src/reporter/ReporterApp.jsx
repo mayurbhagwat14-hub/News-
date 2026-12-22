@@ -75,7 +75,9 @@ function ReporterApp({ onLogout }) {
   return (
     <div className="rp-shell">
       <header className="rp-header">
-        <div className="rp-brand" aria-hidden="true">🎤</div>
+        <div className="rp-brand" aria-hidden="true">
+          <i className="fi fi-rr-microphone" style={{ fontSize: 17, lineHeight: 1 }} />
+        </div>
         <div className="rp-header-text">
           <small>Reporter</small>
           <h1>{current.title}</h1>

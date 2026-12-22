@@ -10,7 +10,7 @@ const initialsOf = (name = '') =>
     .map((w) => w[0].toUpperCase())
     .join('')
 
-/** Gradient card with avatar, name, status, copyable ID and zone. */
+/** Clean white reporter profile card with avatar, status badge, copyable ID and zone. */
 export function ReporterHero({ reporter, greeting, children }) {
   const [copied, setCopied] = useState(false)
   const copyId = () => {
@@ -26,16 +26,20 @@ export function ReporterHero({ reporter, greeting, children }) {
         <div className="rp-avatar" aria-hidden="true">{initialsOf(reporter.name) || '?'}</div>
         <div className="rp-hero-name">
           {greeting && <small>{greeting}</small>}
-          <h2>{reporter.name}</h2>
-          <span className={`rp-badge is-${reporter.status}`}>{reporter.status}</span>
+          <div className="rp-hero-head-row">
+            <h2>{reporter.name}</h2>
+            <span className={`rp-badge is-${reporter.status}`}>{reporter.status}</span>
+          </div>
         </div>
       </div>
       <div className="rp-hero-meta">
         <button type="button" className="rp-chip" onClick={copyId} title="Copy Reporter ID">
-          <small>ID</small> <strong>{reporter.id}</strong> <span aria-hidden="true">{copied ? '✓' : '⧉'}</span>
+          <small>ID</small> <strong>{reporter.id}</strong>
+          <i className={`fi ${copied ? 'fi-rr-check' : 'fi-rr-copy'}`} style={{ fontSize: 12, lineHeight: 1 }} aria-hidden="true" />
         </button>
         <span className="rp-chip">
-          📍 <strong>{reporter.zoneName || 'Zone not set'}</strong>
+          <i className="fi fi-rr-marker" style={{ fontSize: 12, lineHeight: 1 }} aria-hidden="true" />
+          <strong>{reporter.zoneName || 'Zone not set'}</strong>
         </span>
       </div>
       {children}
@@ -52,10 +56,10 @@ export function NewsItem({ item }) {
       </div>
       <h2>{item.title}</h2>
       <div className="rp-item-meta">
-        <span>👁 {item.views} views</span>
-        <span>♥ {item.likes} likes</span>
+        <span><i className="fi fi-rr-eye" /> {item.views} views</span>
+        <span><i className="fi fi-rr-heart" /> {item.likes} likes</span>
       </div>
-      {item.adminNote && <p className="sn-item-note">💬 Admin: {item.adminNote}</p>}
+      {item.adminNote && <p className="sn-item-note">Admin note: {item.adminNote}</p>}
     </div>
   )
 }

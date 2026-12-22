@@ -11,12 +11,15 @@ const { SOURCES, findCategory } = require("./categories");
 async function createSubmission(body = {}, owner) {
   const title = text(body.title, 200);
   const description = text(body.description, 10000);
-  const imageUrl = text(body.imageUrl, 1000);
+  const images = Array.isArray(body.images)
+    ? body.images.map((u) => text(u, 1000)).filter((u) => u && isSafeUrl(u)).slice(0, 10)
+    : [];
+  const imageUrl = images[0] || text(body.imageUrl, 1000);
   const videoUrl = text(body.videoUrl, 1000);
   const contentType = ["article", "video", "story"].includes(body.contentType) ? body.contentType : "article";
 
   if (!title || !description) return { error: "Headline and news details are required" };
-  if ([imageUrl, videoUrl].some((url) => url && !isSafeUrl(url))) {
+  if ([imageUrl, videoUrl, ...images].some((url) => url && !isSafeUrl(url))) {
     return { error: "Photo and video links must start with http:// or https://" };
   }
   if (contentType === "video" && !videoUrl) return { error: "Video news needs a video link" };
@@ -35,6 +38,16 @@ async function createSubmission(body = {}, owner) {
     .filter(Boolean)
     .slice(0, 8);
 
+  const socialLinks = Array.isArray(body.socialLinks)
+    ? body.socialLinks
+        .map((l) => ({
+          platform: text(l?.platform, 30),
+          url: text(l?.url, 500),
+        }))
+        .filter((l) => l.platform && l.url && isSafeUrl(l.url))
+        .slice(0, 6)
+    : [];
+
   const submission = await store.insert("submissions", {
     source: owner.source,
     reporterId: owner.reporterId || "",
@@ -43,6 +56,7 @@ async function createSubmission(body = {}, owner) {
     title,
     description,
     contentType,
+    mainCategory: text(body.mainCategory, 40) || "news",
     filterCategory: findCategory(body.filterCategory) ? body.filterCategory : "state",
     priority: body.priority === "breaking" ? "breaking" : "normal",
     summary: text(body.summary, 300),
@@ -60,8 +74,11 @@ async function createSubmission(body = {}, owner) {
     language: text(body.language, 5) || "en",
     state: text(body.state, 60) || owner.state || "",
     district: text(body.district, 60) || owner.district || "",
+    city: text(body.city, 60) || text(body.place, 60) || "",
     imageUrl,
+    images,
     videoUrl,
+    socialLinks,
     status: "pending",
     adminNote: "",
     articleId: "",

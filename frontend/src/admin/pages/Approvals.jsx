@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { adminApi } from '../adminApi'
 import { useNewsroomAction } from './useNewsroomAction'
@@ -49,6 +49,26 @@ function Approvals() {
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [dialogError, setDialogError] = useState('')
+  const [profileRequests, setProfileRequests] = useState([])
+  const [reqRejectNote, setReqRejectNote] = useState({})
+
+  const loadProfileRequests = useCallback(() => {
+    adminApi
+      .getProfileRequests('pending')
+      .then((res) => setProfileRequests(res.requests || []))
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    loadProfileRequests()
+  }, [loadProfileRequests])
+
+  const handleReviewProfileReq = async (id, action) => {
+    const note = reqRejectNote[id] || ''
+    if (action === 'reject' && !note.trim()) return
+    await adminApi.reviewProfileRequest(id, action, note.trim())
+    loadProfileRequests()
+  }
 
   const { reporters = [], users = [], zones = [], submissions = [] } = newsroom || {}
 
@@ -427,6 +447,57 @@ function Approvals() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Pending Profile & KYC Update Requests (User & Reporter) */}
+      {profileRequests.length > 0 && (
+        <section className="admin-panel" style={{ marginTop: 18 }}>
+          <div className="panel-head">
+            <h2>Profile &amp; KYC Update Requests ({profileRequests.length})</h2>
+          </div>
+          <div className="list-stack" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {profileRequests.map((reqItem) => {
+              const ch = reqItem.changes || {}
+              const p = ch.kyc?.personal || {}
+              const b = ch.kyc?.bank || {}
+              return (
+                <div key={reqItem.id} className="admin-article-row" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <div>
+                    <strong style={{ textTransform: 'capitalize' }}>
+                      [{reqItem.ownerType}] {reqItem.ownerName} → {ch.name}
+                    </strong>
+                    <p className="admin-art-meta">
+                      {p.city || ch.district}, {p.state || ch.state} • {p.email || ch.email} • Bank: {b.bankName || '—'}
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <input
+                      type="text"
+                      placeholder="Rejection reason..."
+                      value={reqRejectNote[reqItem.id] || ''}
+                      onChange={(e) => setReqRejectNote((prev) => ({ ...prev, [reqItem.id]: e.target.value }))}
+                      style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid #d5e0f2', fontSize: '0.8rem' }}
+                    />
+                    <button
+                      type="button"
+                      className="admin-btn-primary"
+                      onClick={() => handleReviewProfileReq(reqItem.id, 'approve')}
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-btn-secondary"
+                      onClick={() => handleReviewProfileReq(reqItem.id, 'reject')}
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </section>
       )}
     </div>
   )

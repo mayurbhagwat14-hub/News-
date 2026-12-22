@@ -4,6 +4,7 @@ const { documentPath } = require("../shared/kyc");
 const { findActiveZone } = require("../shared/zoneGeo");
 const { publicReporter } = require("../reporter/reporterController");
 const { publicUser } = require("../user/userAuthController");
+const { reviewProfileRequest } = require("../shared/profileUpdate");
 const { text } = require("../shared/validate");
 
 const KINDS = {
@@ -93,4 +94,17 @@ function getKycFile(req, res) {
   res.sendFile(file);
 }
 
-module.exports = { listUsers, getPerson, reviewKyc, setStatus, setZone, getKycFile };
+async function listProfileRequests(req, res) {
+  const { status } = req.query;
+  const query = status && status !== "all" ? { status } : {};
+  const requests = await store.list("profileRequests", query);
+  res.json({ requests });
+}
+
+async function handleProfileRequestReview(req, res) {
+  const result = await reviewProfileRequest(req.params.id, req.body?.action, req.body?.note);
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  res.json(result);
+}
+
+module.exports = { listUsers, getPerson, reviewKyc, setStatus, setZone, getKycFile, listProfileRequests, handleProfileRequestReview };
